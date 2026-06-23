@@ -1,0 +1,120 @@
+<% layout('layouts/boilerplate') %>
+
+<div class="filters-section">
+  <div id="filters">
+    <div class="filter" data-filter="all">
+      <i class="fa-solid fa-fire"></i>
+      Trending
+    </div>
+    <div class="filter" data-filter="Rooms">
+      <i class="fa-solid fa-bed"></i>
+      Rooms
+    </div>
+    <div class="filter" data-filter="Iconic Cities">
+      <i class="fa-solid fa-landmark"></i>
+      Iconic Cities
+    </div>
+    <div class="filter" data-filter="Top Rated">
+      <i class="fa-solid fa-star"></i>
+      Top Rated
+    </div>
+    <div class="filter" data-filter="Pet Friendly">
+      <i class="fa-solid fa-paw"></i>
+      Pet Friendly
+    </div>
+  </div>
+
+  <div class="tax-toggle">
+    <label class="toggle-label">
+      <span class="toggle-text">Price with Tax</span>
+      <input type="checkbox" id="taxToggle" class="toggle-checkbox">
+      <span class="toggle-slider"></span>
+    </label>
+  </div>
+</div><div class="container my-4">
+  <!-- <h3 class="mb-4">All Listings</h3> -->
+
+  <div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-3" id="listingsContainer">
+    <% for (let listing of allListings) { %>
+      <div class="col listing-item" data-category="<%= listing.category || '' %>">
+        <a href="/listings/<%= listing._id %>" class="text-decoration-none text-dark d-block h-100">
+          <div class="card h-100 listing-card">
+            <% 
+              const _defaultImage = 'https://images.unsplash.com/photo-1625505826533-5c80aca7d157?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGdvYXxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60';
+              const imgSrc = (listing && listing.image)
+                ? (typeof listing.image === 'string' ? listing.image : (listing.image.url || _defaultImage))
+                : _defaultImage;
+            %>
+            <img
+              src="<%= imgSrc %>"
+              class="card-img-top"
+              alt="<%= listing.title %>"
+              style="height: 20rem; object-fit: cover;"
+              loading="lazy"
+            />
+            <div class="card-body">
+              <h5 class="card-title mb-2"><%= listing && listing.title ? listing.title : 'Untitled' %></h5>
+              <p class="card-text mb-0 price-display" data-base-price="<%= listing.price || 0 %>">
+&#8377; <%= listing.price ? listing.price.toLocaleString("en-IN") : "Price not available" %>
+              </p>
+            </div>
+          </div>
+        </a>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<script>
+  // Tax toggle functionality
+  const taxToggle = document.getElementById('taxToggle');
+  const TAX_RATE = 0.18; // 18% GST for India
+
+  taxToggle.addEventListener('change', function() {
+    updateAllPrices();
+  });
+
+  function updateAllPrices() {
+    const priceDisplays = document.querySelectorAll('.price-display');
+    priceDisplays.forEach(display => {
+      const basePrice = parseFloat(display.getAttribute('data-base-price'));
+      let displayPrice;
+      let priceText;
+
+      if (taxToggle.checked) {
+        displayPrice = Math.round(basePrice * (1 + TAX_RATE));
+        priceText = '₹ ' + displayPrice.toLocaleString("en-IN") + ' <span class="tax-label">(+18% GST)</span>';
+      } else {
+        displayPrice = basePrice;
+        priceText = '₹ ' + displayPrice.toLocaleString("en-IN");
+      }
+
+      display.innerHTML = priceText;
+    });
+  }
+
+  // Filter functionality
+  document.querySelectorAll('.filter').forEach(filter => {
+    filter.addEventListener('click', function() {
+      const filterValue = this.getAttribute('data-filter');
+      const listingItems = document.querySelectorAll('.listing-item');
+      
+      // Remove active class from all filters
+      document.querySelectorAll('.filter').forEach(f => f.classList.remove('filter-active'));
+      
+      // Add active class to clicked filter
+      this.classList.add('filter-active');
+      
+      // Filter listings
+      listingItems.forEach(item => {
+        const category = item.getAttribute('data-category');
+        
+        if (filterValue === 'all' || category === filterValue) {
+          item.style.display = 'block';
+        } else {
+          item.style.display = 'none';
+        }
+      });
+    });
+  });
+</script>
