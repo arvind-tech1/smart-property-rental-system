@@ -43,6 +43,24 @@ const listingSchema = new Schema({
     type: String,
     enum: ["Rooms", "Iconic Cities", "Top Rated", "Pet Friendly"],
     required: false
+  },
+  stayType: {
+    type: String,
+    enum: ["Room", "PG", "Hostel", "Flat / Apartment"],
+    required: false
+  },
+  nearbyCollege: {
+    type: String,
+    required: false
+  },
+  genderPreference: {
+    type: String,
+    enum: ["Any", "Boys", "Girls", "Co-ed"],
+    required: false
+  },
+  amenities: {
+    type: [String],
+    default: []
   }
 
 });

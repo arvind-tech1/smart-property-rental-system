@@ -1,96 +1,234 @@
+const mongoose = require("mongoose");
 const Listing = require("../models/listing.js");
+const {
+  INDORE_COLLEGES,
+  STAY_TYPES,
+  GENDER_PREFERENCES,
+  AMENITY_OPTIONS,
+  findCollege,
+  getListingDistanceKm,
+} = require("../utils/colleges.js");
 
+const DEFAULT_IMAGE = {
+  url: "https://images.unsplash.com/photo-1625505826533-5c80aca7d157?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGdvYXxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60",
+  filename: "default_listing_image",
+};
+
+function normalizeListingFields(data) {
+  for (const field of ["category", "stayType", "nearbyCollege", "genderPreference"]) {
+    if (!data[field] || !String(data[field]).trim()) {
+      delete data[field];
+    }
+  }
+  if (typeof data.amenities === "string") {
+    data.amenities = data.amenities
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } else if (Array.isArray(data.amenities)) {
+    data.amenities = data.amenities.map((s) => String(s).trim()).filter(Boolean);
+  } else {
+    data.amenities = [];
+  }
+  return data;
+}
 
 module.exports.index = async (req, res) => {
-  const { q } = req.query;
-  let allListings;
+  const { q, college, stayType, maxPrice } = req.query;
+  const selectedCollege = findCollege(college);
+  const selectedStayType = STAY_TYPES.includes(stayType) ? stayType : "";
+  const parsedMaxPrice = maxPrice && Number(maxPrice) > 0 ? Number(maxPrice) : null;
 
-  // helper to escape regex special chars
-  const escapeRegex = (text) => {
-    return text.replace(/[-\\/\\^$*+?.()|[\]{}]/g, "\\$&");
-  };
+  const escapeRegex = (text) => text.replace(/[-\\/\\^$*+?.()|[\]{}]/g, "\\$&");
 
+  const mongoFilter = {};
   if (q && q.trim().length > 0) {
-    const escaped = escapeRegex(q.trim());
-    const regex = new RegExp(escaped, 'i');
-    // search in title, location or country
-    allListings = await Listing.find({
-      $or: [
-        { title: regex },
-        { location: regex },
-        { country: regex }
-      ]
-    });
-  } else {
-    allListings = await Listing.find({});
+    const regex = new RegExp(escapeRegex(q.trim()), "i");
+    mongoFilter.$or = [
+      { title: regex },
+      { location: regex },
+      { country: regex },
+      { nearbyCollege: regex },
+      { stayType: regex },
+      { description: regex },
+    ];
+  }
+  if (selectedStayType) {
+    mongoFilter.stayType = selectedStayType;
+  }
+  if (parsedMaxPrice != null) {
+    mongoFilter.price = { $lte: parsedMaxPrice };
   }
 
-  res.render("listings/index.ejs", { allListings, q });
+  let allListings = await Listing.find(mongoFilter).lean();
+
+  // Apply college-wise filtering (by tagged nearbyCollege, text match, or within 10km radius)
+  if (selectedCollege) {
+    allListings = allListings
+      .map((item) => {
+        const distKm = getListingDistanceKm(item, selectedCollege);
+        const haystack = `${item.nearbyCollege || ""} ${item.title || ""} ${item.location || ""} ${item.description || ""}`.toLowerCase();
+        const textMatched =
+          haystack.includes(selectedCollege.name.toLowerCase()) ||
+          haystack.includes(selectedCollege.shortName.toLowerCase()) ||
+          selectedCollege.keywords.some((kw) => haystack.includes(kw));
+        const withinRadius = distKm != null && distKm <= 10;
+        return {
+          ...item,
+          distanceKm: distKm != null ? Number(distKm.toFixed(1)) : null,
+          _collegeMatch: textMatched || withinRadius,
+        };
+      })
+      .filter((item) => item._collegeMatch)
+      .sort((a, b) => {
+        if (a.distanceKm != null && b.distanceKm != null) return a.distanceKm - b.distanceKm;
+        if (a.distanceKm != null) return -1;
+        if (b.distanceKm != null) return 1;
+        return 0;
+      });
+  } else {
+    allListings = allListings.map((item) => {
+      const taggedCollege = findCollege(item.nearbyCollege);
+      const distKm = taggedCollege ? getListingDistanceKm(item, taggedCollege) : null;
+      return {
+        ...item,
+        distanceKm: distKm != null ? Number(distKm.toFixed(1)) : null,
+      };
+    });
+  }
+
+  res.render("listings/index.ejs", {
+    allListings,
+    q: q || "",
+    colleges: INDORE_COLLEGES,
+    stayTypes: STAY_TYPES,
+    selectedCollege,
+    selectedCollegeSlug: selectedCollege ? selectedCollege.slug : "",
+    selectedStayType,
+    selectedMaxPrice: parsedMaxPrice,
+  });
 };
 
 module.exports.renderNewForm = (req, res) => {
-  res.render("listings/new.ejs");
+  res.render("listings/new.ejs", {
+    colleges: INDORE_COLLEGES,
+    stayTypes: STAY_TYPES,
+    genderPreferences: GENDER_PREFERENCES,
+    amenityOptions: AMENITY_OPTIONS,
+  });
 };
 
-module.exports.createListing = async (req, res, next) => {
- let url= req.file.path;
- let filename = req.file.filename;
- req.body.listing.image = { url, filename };
- 
- const newListing = new Listing(req.body.listing);
+module.exports.createListing = async (req, res) => {
+  const listingData = normalizeListingFields({ ...req.body.listing });
+
+  if (req.file) {
+    listingData.image = { url: req.file.path, filename: req.file.filename };
+  } else {
+    listingData.image = DEFAULT_IMAGE;
+  }
+
+  const newListing = new Listing(listingData);
   newListing.owner = req.user._id;
-  newListing.image = { url, filename };
-    await newListing.save();
-    req.flash("success", "Successfully created a new listing!");
-    res.redirect("/listings");
+  await newListing.save();
+
+  req.flash("success", "Successfully created a new listing!");
+  res.redirect("/listings");
 };
 
 module.exports.showListing = async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    req.flash("error", "Cannot find that listing!");
+    return res.redirect("/listings");
+  }
 
-  let { id } = req.params;
-  // populate reviews so we can access review.comment and review.rating in the template
   const listing = await Listing.findById(id)
-  .populate({
-    path:'reviews',
-    populate: {
-      path:'author' ,
-  },
-  })
-  .populate('owner'); // Populate the owner of the listing,
+    .populate({
+      path: "reviews",
+      populate: {
+        path: "author",
+      },
+    })
+    .populate("owner");
 
   if (!listing) {
     req.flash("error", "Cannot find that listing!");
     return res.redirect("/listings");
   }
-  console.log(listing);
-  console.log(listing.reviews);
-  res.render("listings/show.ejs", { listing });
+
+  const nearbyCollegeInfo = findCollege(listing.nearbyCollege);
+  const distanceKm = nearbyCollegeInfo ? getListingDistanceKm(listing, nearbyCollegeInfo) : null;
+
+  res.render("listings/show.ejs", {
+    listing,
+    nearbyCollegeInfo,
+    distanceKm: distanceKm != null ? Number(distanceKm.toFixed(1)) : null,
+  });
 };
 
 module.exports.renderEditForm = async (req, res) => {
-  let { id } = req.params;
+  const { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    req.flash("error", "Cannot find that listing!");
+    return res.redirect("/listings");
+  }
+
   const listing = await Listing.findById(id);
-  res.render("listings/edit.ejs", { listing });
+  if (!listing) {
+    req.flash("error", "Cannot find that listing!");
+    return res.redirect("/listings");
+  }
+
+  res.render("listings/edit.ejs", {
+    listing,
+    colleges: INDORE_COLLEGES,
+    stayTypes: STAY_TYPES,
+    genderPreferences: GENDER_PREFERENCES,
+    amenityOptions: AMENITY_OPTIONS,
+  });
 };
 
-module.exports.updateListing= async (req, res) => {
-  let { id } = req.params;
- 
- let listing= await Listing.findByIdAndUpdate(id, { ...req.body.listing}, {new: true});
+module.exports.updateListing = async (req, res) => {
+  const { id } = req.params;
+  const raw = { ...req.body.listing };
+  delete raw.image;
 
- if(req.file){
-  let url= req.file.path;
- let filename = req.file.filename;
-  listing.image = { url, filename };
-  await listing.save();
+  const unsetFields = {};
+  for (const field of ["category", "stayType", "nearbyCollege", "genderPreference"]) {
+    if (!raw[field] || !String(raw[field]).trim()) {
+      delete raw[field];
+      unsetFields[field] = "";
+    }
   }
+
+  const updates = normalizeListingFields(raw);
+  const updateQuery = { $set: updates };
+  if (Object.keys(unsetFields).length > 0) {
+    updateQuery.$unset = unsetFields;
+  }
+
+  const listing = await Listing.findByIdAndUpdate(id, updateQuery, {
+    new: true,
+    runValidators: true,
+  });
+
+  if (!listing) {
+    req.flash("error", "Cannot find that listing!");
+    return res.redirect("/listings");
+  }
+
+  if (req.file) {
+    listing.image = { url: req.file.path, filename: req.file.filename };
+    await listing.save();
+  }
+
   req.flash("success", "Successfully updated the listing!");
   res.redirect(`/listings/${id}`);
 };
 
 module.exports.destroyListing = async (req, res) => {
-  let { id } = req.params;
-  let deletedListing = await Listing.findByIdAndDelete(id);
+  const { id } = req.params;
+  await Listing.findByIdAndDelete(id);
   req.flash("success", "Successfully deleted the listing!");
   res.redirect("/listings");
 };

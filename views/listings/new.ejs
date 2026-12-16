@@ -1,89 +1,152 @@
 <% layout("layouts/boilerplate.ejs") %>
-<div class="row mt-3">
-  <div class="col-8 offset-2">
-    <h3>List Your Property</h3>
-    <br>
-    <form method="POST" action="/listings" novalidate class="needs-validation" enctype="multipart/form-data">
-      <div class="mb-3">
-      <label for="title" class="form-lable">Title </label>
-      <input name="listing[title]" placeholder="add a catchy title" type="text" class="form-control" required />
-       <div class="valid-feedback">title looks good</div>
+<div class="row mt-4">
+  <div class="col-lg-8 offset-lg-2">
+    <div class="bg-white p-4 rounded-4 border shadow-sm">
+      <h3 class="fw-bold mb-1">List Your Property / Student Stay</h3>
+      <p class="text-muted small mb-4">Add rooms, PGs, or hostels near Indore colleges or any city.</p>
+
+      <form method="POST" action="/listings" novalidate class="needs-validation" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label for="title" class="form-label fw-semibold">Title</label>
+          <input name="listing[title]" placeholder="e.g., Cozy Boys PG near Medi-Caps University" type="text" class="form-control" required />
+          <div class="valid-feedback">Title looks good</div>
+          <div class="invalid-feedback">Please enter a title</div>
+        </div>
+
+        <div class="row">
+          <div class="mb-3 col-md-4">
+            <label for="stayType" class="form-label fw-semibold">Stay Type</label>
+            <select name="listing[stayType]" class="form-select">
+              <option value="">-- Select Type --</option>
+              <% for (const st of stayTypes) { %>
+                <option value="<%= st %>"><%= st %></option>
+              <% } %>
+            </select>
+          </div>
+
+          <div class="mb-3 col-md-4">
+            <label for="nearbyCollege" class="form-label fw-semibold">Nearest College (Indore)</label>
+            <select id="nearbyCollegeSelect" name="listing[nearbyCollege]" class="form-select">
+              <option value="">-- Optional --</option>
+              <% for (const col of colleges) { %>
+                <option value="<%= col.name %>" data-lat="<%= col.lat %>" data-lng="<%= col.lng %>" data-area="<%= col.area %>"><%= col.name %></option>
+              <% } %>
+            </select>
+          </div>
+
+          <div class="mb-3 col-md-4">
+            <label for="genderPreference" class="form-label fw-semibold">Preferred For</label>
+            <select name="listing[genderPreference]" class="form-select">
+              <% for (const gp of genderPreferences) { %>
+                <option value="<%= gp %>"><%= gp %></option>
+              <% } %>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="description" class="form-label fw-semibold mb-0">Description</label>
+            <button type="button" id="aiDescribeBtn" class="btn btn-sm btn-outline-dark">
+              <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Generate with AI
+            </button>
+          </div>
+          <textarea name="listing[description]" class="form-control" rows="3" required></textarea>
+          <small id="aiDescribeStatus" class="text-muted"></small>
+          <div class="invalid-feedback">Please enter a short description</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="imageInput" class="form-label fw-semibold">Upload Listing Image</label>
+          <input id="imageInput" name="listing[image]" type="file" class="form-control" accept="image/*">
+        </div>
+
+        <div class="mb-3" id="imagePreview" style="display: none;">
+          <label class="form-label">Image Preview</label>
+          <p id="fileName" class="text-muted"></p>
+          <img id="previewImg" src="" alt="Image Preview" class="img-fluid rounded" style="max-width: 220px; max-height: 150px;">
+        </div>
+
+        <div class="row">
+          <div class="mb-3 col-md-4">
+            <label for="price" class="form-label fw-semibold">Monthly Rent / Price (&#8377;)</label>
+            <input name="listing[price]" placeholder="6500" type="number" min="0" class="form-control" required />
+            <div class="invalid-feedback">Price should be a valid number</div>
+          </div>
+
+          <div class="mb-3 col-md-4">
+            <label for="country" class="form-label fw-semibold">Country</label>
+            <input id="countryInput" name="listing[country]" value="India" placeholder="India" type="text" class="form-control" required />
+            <div class="invalid-feedback">Country name should be valid</div>
+          </div>
+
+          <div class="mb-3 col-md-4">
+            <label for="category" class="form-label fw-semibold">Category</label>
+            <select name="listing[category]" class="form-select">
+              <option value="">-- Select Category --</option>
+              <option value="Rooms">Rooms</option>
+              <option value="Iconic Cities">Iconic Cities</option>
+              <option value="Top Rated">Top Rated</option>
+              <option value="Pet Friendly">Pet Friendly</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="location" class="form-label fw-semibold">Area / Locality &amp; City</label>
+          <input id="locationInput" name="listing[location]" placeholder="e.g., Pigdamber, Rau, Indore" type="text" class="form-control" required />
+          <div class="invalid-feedback">Location should be valid</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold d-block">Amenities</label>
+          <div class="d-flex flex-wrap gap-3">
+            <% for (const am of amenityOptions) { %>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="listing[amenities][]" value="<%= am %>" id="am_<%= am.replace(/\W+/g, '_') %>">
+                <label class="form-check-label" for="am_<%= am.replace(/\W+/g, '_') %>"><%= am %></label>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="locationSearch" class="form-label fw-semibold">Search Map Coordinates or Use Campus Pin</label>
+          <div class="d-flex gap-2 mb-2">
+            <input type="text" id="locationSearch" class="form-control" placeholder="Enter area or college name (e.g. Rau Indore)" />
+            <button type="button" id="searchBtn" class="btn btn-secondary text-nowrap">Search</button>
+            <button type="button" id="currentLocationBtn" class="btn btn-outline-primary text-nowrap">Current Location</button>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <% for (const col of colleges) { %>
+              <button type="button" class="btn btn-sm btn-outline-danger campus-pin-btn"
+                data-name="<%= col.name %>" data-area="<%= col.area %>" data-lat="<%= col.lat %>" data-lng="<%= col.lng %>">
+                Pin <%= col.shortName %>
+              </button>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="mb-3 col-md-6">
+            <label for="lat" class="form-label fw-semibold">Latitude</label>
+            <input name="listing[geometry][coordinates][1]" id="lat" type="number" step="any" class="form-control" required />
+            <div class="invalid-feedback">Please enter a valid latitude</div>
+          </div>
+          <div class="mb-3 col-md-6">
+            <label for="lng" class="form-label fw-semibold">Longitude</label>
+            <input name="listing[geometry][coordinates][0]" id="lng" type="number" step="any" class="form-control" required />
+            <div class="invalid-feedback">Please enter a valid longitude</div>
+          </div>
+        </div>
+
+        <button class="btn btn-dark add-btn mt-2 px-4">Add Listing</button>
+      </form>
+    </div>
   </div>
+</div>
 
-      <div class="mb-3">
-     <label for="description" class="form-lable">Description </label>
-      <textarea name="listing[description]"class="form-control" required ></textarea>
-      <div class="invalid-feedback">Please enter short description</div>
-    </div>
-
-
-
-     <div class="mb-3">
-      <label for="image" class="form-lable">Upload Listing Image </label>
-      <input name="listing[image]" type="file" class="form-control">
-      <input type="hidden" name="listing[image][filename]" value="custom_image"/>
-
-      </div> 
-
-<div class="row">
-      <div class="mb-3 col-md-4">
-        <label for="price" class="form-lable">Price </label>
-      <input name="listing[price]" placeholder="1200"  class="form-control" required />
-      <div class="invalid-feedback">Price should be valid price</div>
-      </div>
-
-      <div class="mb-3 col-md-8">
-      <label for="country" class="form-lable">Country </label>
-      <input name="listing[country]" placeholder="india" type="text" class="form-control" required/>
-       <div class="invalid-feedback"> Country name should be valid</div>
-    </div>
-
-</div>  
-      <div class="mb-3">
-        <label for="location" class="form-lable">Location </label>
-      <input name="listing[location]" placeholder="jaipur,rajasthan" type="text" class="form-control"required/>
-      <div class="invalid-feedback">location should be valid</div>
-    </div>
-
-      <div class="mb-3">
-        <label for="category" class="form-lable">Category </label>
-        <select name="listing[category]" class="form-control">
-          <option value="">-- Select a Category --</option>
-          <option value="Rooms">Rooms</option>
-          <option value="Iconic Cities">Iconic Cities</option>
-          <option value="Top Rated">Top Rated</option>
-          <option value="Pet Friendly">Pet Friendly</option>
-        </select>
-      </div>
-
-    <div class="mb-3">
-      <label for="locationSearch" class="form-label">Search Location</label>
-      <input type="text" id="locationSearch" class="form-control" placeholder="Enter location to search" />
-      <button type="button" id="searchBtn" class="btn btn-secondary mt-2">Search</button>
-      <button type="button" id="currentLocationBtn" class="btn btn-info mt-2 ms-2">Use Current Location</button>
-    </div>
-
-    <div class="row">
-      <div class="mb-3 col-md-6">
-        <label for="lat" class="form-label">Latitude</label>
-        <input name="listing[geometry][coordinates][1]" id="lat" type="number" step="any" class="form-control" required />
-        <div class="invalid-feedback">Please enter a valid latitude</div>
-      </div>
-      <div class="mb-3 col-md-6">
-        <label for="lng" class="form-label">Longitude</label>
-        <input name="listing[geometry][coordinates][0]" id="lng" type="number" step="any" class="form-control" required />
-        <div class="invalid-feedback">Please enter a valid longitude</div>
-      </div>
-    </div>
-      
-
-      <button class="btn btn-dark add-btn mt-3">Add</button>
-    </form>
-    <br>
-    </div>
-  </div>
- <script src="/js/script.js"></script>
- <script>
+<script>
   document.getElementById('searchBtn').addEventListener('click', async () => {
     const query = document.getElementById('locationSearch').value;
     if (!query) return;
@@ -102,17 +165,29 @@
       navigator.geolocation.getCurrentPosition((position) => {
         document.getElementById('lat').value = position.coords.latitude;
         document.getElementById('lng').value = position.coords.longitude;
-        alert('Location set successfully!');
       }, (error) => {
-        console.error('Geolocation error:', error);
-        alert('Error getting location: ' + error.message + '\nNote: Geolocation requires HTTPS or localhost with permission.');
-      }, {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 300000
+        alert('Error getting location: ' + error.message);
       });
     } else {
       alert('Geolocation is not supported by this browser.');
     }
   });
- </script>
+
+  document.querySelectorAll('.campus-pin-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('lat').value = btn.dataset.lat;
+      document.getElementById('lng').value = btn.dataset.lng;
+      const locInput = document.getElementById('locationInput');
+      if (!locInput.value.trim()) locInput.value = btn.dataset.area;
+      document.getElementById('nearbyCollegeSelect').value = btn.dataset.name;
+    });
+  });
+
+  document.getElementById('nearbyCollegeSelect').addEventListener('change', function() {
+    const opt = this.options[this.selectedIndex];
+    if (opt && opt.dataset.lat && opt.dataset.lng && !document.getElementById('lat').value) {
+      document.getElementById('lat').value = opt.dataset.lat;
+      document.getElementById('lng').value = opt.dataset.lng;
+    }
+  });
+</script>

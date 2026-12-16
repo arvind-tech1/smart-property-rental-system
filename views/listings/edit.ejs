@@ -1,95 +1,154 @@
 <% layout("layouts/boilerplate.ejs") %>
-<div class="row mt-3">
-  <div class="col-8 offset-2">
-    <h3>Edit Your Listing</h3>
-    <form action="/listings/<%= listing._id %>?_method=PUT" method="POST" novalidate class="needs-validation" enctype="multipart/form-data" >
+<%
+  const _defaultImage = 'https://images.unsplash.com/photo-1625505826533-5c80aca7d157?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGdvYXxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60';
+  const currentImgUrl = listing && listing.image ? (typeof listing.image === 'string' ? listing.image : (listing.image.url || _defaultImage)) : _defaultImage;
+  const hasCoords = listing.geometry && Array.isArray(listing.geometry.coordinates) && listing.geometry.coordinates.length === 2;
+  const currentAmenities = Array.isArray(listing.amenities) ? listing.amenities : [];
+%>
+<div class="row mt-4">
+  <div class="col-lg-8 offset-lg-2">
+    <div class="bg-white p-4 rounded-4 border shadow-sm">
+      <h3 class="fw-bold mb-3">Edit Your Listing</h3>
 
-      <br>
-      <div class="mb-3">
-      <label for="title" class="form-lable">Title </label>
-      <input name="listing[title]" value="<%= listing.title %>" class="form-control" required/>
-      <div class="invalid-feedback">title looks good</div>
-      </div>
+      <form action="/listings/<%= listing._id %>?_method=PUT" method="POST" novalidate class="needs-validation" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label for="title" class="form-label fw-semibold">Title</label>
+          <input name="listing[title]" value="<%= listing.title %>" class="form-control" required/>
+          <div class="invalid-feedback">Please enter a valid title</div>
+        </div>
 
-      <div class="mb-3">
-      <label for="description" class="form-lable">Description </label>
-      <textarea name="listing[description]" class="form-control" required><%= listing.description  %></textarea>
-      <div class="invalid-feedback">Please enter a valid description</div>
-      </div>
+        <div class="row">
+          <div class="mb-3 col-md-4">
+            <label for="stayType" class="form-label fw-semibold">Stay Type</label>
+            <select name="listing[stayType]" class="form-select">
+              <option value="">-- Select Type --</option>
+              <% for (const st of stayTypes) { %>
+                <option value="<%= st %>" <%= listing.stayType === st ? 'selected' : '' %>><%= st %></option>
+              <% } %>
+            </select>
+          </div>
 
-      <div class="mb-3">
-        <label class="form-label">Current Image</label>
-        <img src="<%= listing.image.url %>" alt="Current Listing Image" class="img-fluid" style="max-width: 300px; max-height: 200px;">
-      </div>
+          <div class="mb-3 col-md-4">
+            <label for="nearbyCollege" class="form-label fw-semibold">Nearest College (Indore)</label>
+            <select id="nearbyCollegeSelect" name="listing[nearbyCollege]" class="form-select">
+              <option value="">-- Optional --</option>
+              <% for (const col of colleges) { %>
+                <option value="<%= col.name %>" <%= listing.nearbyCollege === col.name ? 'selected' : '' %>><%= col.name %></option>
+              <% } %>
+            </select>
+          </div>
 
-      <div class="mb-3">
-  <label for="image" class="form-lable">Upload New Image </label>
-  <input name="listing[image]" type="file" class="form-control" id="imageInput" accept="image/*" />
-      </div>
+          <div class="mb-3 col-md-4">
+            <label for="genderPreference" class="form-label fw-semibold">Preferred For</label>
+            <select name="listing[genderPreference]" class="form-select">
+              <% for (const gp of genderPreferences) { %>
+                <option value="<%= gp %>" <%= (listing.genderPreference || 'Any') === gp ? 'selected' : '' %>><%= gp %></option>
+              <% } %>
+            </select>
+          </div>
+        </div>
 
-      <div class="mb-3" id="imagePreview" style="display: none;">
-        <label class="form-label">New Image Preview</label>
-        <p id="fileName" class="text-muted"></p>
-        <img id="previewImg" src="" alt="New Image Preview" class="img-fluid" style="max-width: 200px; max-height: 150px;">
-      </div>
-      
-    <div class="row">
-      <div class="mb-3 col-md-4">
-        <label for="price" class="form-lable">Price </label>
-        <input name="listing[price]" type="number" value="<%= listing.price  %>" class="form-control" required />
-       <div class="invalid-feedback">Price should be valid price</div>
-      </div>
-        
-      <div class="mb-3 col-md-8">
-       <label for="country" class="form-lable">Country </label>
-       <input name="listing[country]" value="<%= listing.country  %>" class="form-control" required/>
-       <div class="invalid-feedback"> Country name should be valid</div>
-      </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="description" class="form-label fw-semibold mb-0">Description</label>
+            <button type="button" id="aiDescribeBtn" class="btn btn-sm btn-outline-dark">
+              <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Generate with AI
+            </button>
+          </div>
+          <textarea name="listing[description]" class="form-control" rows="3" required><%= listing.description %></textarea>
+          <small id="aiDescribeStatus" class="text-muted"></small>
+          <div class="invalid-feedback">Please enter a valid description</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label d-block fw-semibold">Current Image</label>
+          <img src="<%= currentImgUrl %>" alt="Current Listing Image" class="img-fluid rounded" style="max-width: 300px; max-height: 200px;">
+        </div>
+
+        <div class="mb-3">
+          <label for="imageInput" class="form-label fw-semibold">Upload New Image</label>
+          <input name="listing[image]" type="file" class="form-control" id="imageInput" accept="image/*" />
+        </div>
+
+        <div class="mb-3" id="imagePreview" style="display: none;">
+          <label class="form-label">New Image Preview</label>
+          <p id="fileName" class="text-muted"></p>
+          <img id="previewImg" src="" alt="New Image Preview" class="img-fluid rounded" style="max-width: 200px; max-height: 150px;">
+        </div>
+
+        <div class="row">
+          <div class="mb-3 col-md-4">
+            <label for="price" class="form-label fw-semibold">Monthly Rent / Price (&#8377;)</label>
+            <input name="listing[price]" type="number" min="0" value="<%= listing.price %>" class="form-control" required />
+            <div class="invalid-feedback">Price should be valid</div>
+          </div>
+
+          <div class="mb-3 col-md-4">
+            <label for="country" class="form-label fw-semibold">Country</label>
+            <input name="listing[country]" value="<%= listing.country %>" class="form-control" required/>
+            <div class="invalid-feedback">Country name should be valid</div>
+          </div>
+
+          <div class="mb-3 col-md-4">
+            <label for="category" class="form-label fw-semibold">Category</label>
+            <select name="listing[category]" class="form-select">
+              <option value="">-- Select Category --</option>
+              <option value="Rooms" <%= listing.category === 'Rooms' ? 'selected' : '' %>>Rooms</option>
+              <option value="Iconic Cities" <%= listing.category === 'Iconic Cities' ? 'selected' : '' %>>Iconic Cities</option>
+              <option value="Top Rated" <%= listing.category === 'Top Rated' ? 'selected' : '' %>>Top Rated</option>
+              <option value="Pet Friendly" <%= listing.category === 'Pet Friendly' ? 'selected' : '' %>>Pet Friendly</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="location" class="form-label fw-semibold">Location</label>
+          <input name="listing[location]" value="<%= listing.location %>" class="form-control" required />
+          <div class="invalid-feedback">Location should be valid</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold d-block">Amenities</label>
+          <div class="d-flex flex-wrap gap-3">
+            <% for (const am of amenityOptions) { %>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="listing[amenities][]" value="<%= am %>"
+                  id="edit_am_<%= am.replace(/\W+/g, '_') %>" <%= currentAmenities.includes(am) ? 'checked' : '' %>>
+                <label class="form-check-label" for="edit_am_<%= am.replace(/\W+/g, '_') %>"><%= am %></label>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="locationSearch" class="form-label fw-semibold">Search Location</label>
+          <div class="d-flex gap-2">
+            <input type="text" id="locationSearch" class="form-control" placeholder="Enter location to search" />
+            <button type="button" id="searchBtn" class="btn btn-secondary">Search</button>
+            <button type="button" id="currentLocationBtn" class="btn btn-outline-primary text-nowrap">Current Location</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="mb-3 col-md-6">
+            <label for="lat" class="form-label fw-semibold">Latitude</label>
+            <input name="listing[geometry][coordinates][1]" id="lat" value="<%= hasCoords ? listing.geometry.coordinates[1] : '' %>" type="number" step="any" class="form-control" required />
+            <div class="invalid-feedback">Please enter a valid latitude</div>
+          </div>
+          <div class="mb-3 col-md-6">
+            <label for="lng" class="form-label fw-semibold">Longitude</label>
+            <input name="listing[geometry][coordinates][0]" id="lng" value="<%= hasCoords ? listing.geometry.coordinates[0] : '' %>" type="number" step="any" class="form-control" required />
+            <div class="invalid-feedback">Please enter a valid longitude</div>
+          </div>
+        </div>
+
+        <button class="btn btn-dark edit-btn mt-2 px-4">Save Changes</button>
+      </form>
     </div>
-
-    <div class="mb-3">
-      <label for="location" class="form-lable">Location </label>
-      <input name="listing[location]" value="<%= listing.location  %>" class="form-control" required />
-      <div class="invalid-feedback">Location should be valid</div>
-    </div>
-
-    <div class="mb-3">
-      <label for="category" class="form-lable">Category </label>
-      <select name="listing[category]" class="form-control">
-        <option value="">-- Select a Category --</option>
-        <option value="Rooms" <%= listing.category === 'Rooms' ? 'selected' : '' %>>Rooms</option>
-        <option value="Iconic Cities" <%= listing.category === 'Iconic Cities' ? 'selected' : '' %>>Iconic Cities</option>
-        <option value="Top Rated" <%= listing.category === 'Top Rated' ? 'selected' : '' %>>Top Rated</option>
-        <option value="Pet Friendly" <%= listing.category === 'Pet Friendly' ? 'selected' : '' %>>Pet Friendly</option>
-      </select>
-    </div>
-
-    <div class="mb-3">
-      <label for="locationSearch" class="form-label">Search Location</label>
-      <input type="text" id="locationSearch" class="form-control" placeholder="Enter location to search" />
-      <button type="button" id="searchBtn" class="btn btn-secondary mt-2">Search</button>
-      <button type="button" id="currentLocationBtn" class="btn btn-info mt-2 ms-2">Use Current Location</button>
-    </div>
-
-    <div class="row">
-      <div class="mb-3 col-md-6">
-        <label for="lat" class="form-label">Latitude</label>
-        <input name="listing[geometry][coordinates][1]" id="lat" value="<%= listing.geometry ? listing.geometry.coordinates[1] : '' %>" type="number" step="any" class="form-control" required />
-        <div class="invalid-feedback">Please enter a valid latitude</div>
-      </div>
-      <div class="mb-3 col-md-6">
-        <label for="lng" class="form-label">Longitude</label>
-        <input name="listing[geometry][coordinates][0]" id="lng" value="<%= listing.geometry ? listing.geometry.coordinates[0] : '' %>" type="number" step="any" class="form-control" required />
-        <div class="invalid-feedback">Please enter a valid longitude</div>
-      </div>
-    </div>
-
-      <button class="btn btn-dark edit-btn mt-3">Edit</button>
-    </form>
   </div>
- </div>
- <script src="/js/script.js"></script>
- <script>
+</div>
+
+<script>
   document.getElementById('searchBtn').addEventListener('click', async () => {
     const query = document.getElementById('locationSearch').value;
     if (!query) return;
@@ -108,17 +167,11 @@
       navigator.geolocation.getCurrentPosition((position) => {
         document.getElementById('lat').value = position.coords.latitude;
         document.getElementById('lng').value = position.coords.longitude;
-        alert('Location set successfully!');
       }, (error) => {
-        console.error('Geolocation error:', error);
-        alert('Error getting location: ' + error.message + '\nNote: Geolocation requires HTTPS or localhost with permission.');
-      }, {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 300000
+        alert('Error getting location: ' + error.message);
       });
     } else {
       alert('Geolocation is not supported by this browser.');
     }
   });
- </script>
+</script>

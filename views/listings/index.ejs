@@ -1,120 +1,289 @@
 <% layout('layouts/boilerplate') %>
 
-<div class="filters-section">
-  <div id="filters">
-    <div class="filter" data-filter="all">
-      <i class="fa-solid fa-fire"></i>
-      Trending
+<div class="container my-4">
+  <!-- Hero College-Wise Student Stay Finder -->
+  <section class="hero-finder mb-4">
+    <div class="hero-badge">
+      <i class="fa-solid fa-graduation-cap"></i>
+      <span>Indore Student & Newcomer Stay Finder</span>
     </div>
-    <div class="filter" data-filter="Rooms">
-      <i class="fa-solid fa-bed"></i>
-      Rooms
-    </div>
-    <div class="filter" data-filter="Iconic Cities">
-      <i class="fa-solid fa-landmark"></i>
-      Iconic Cities
-    </div>
-    <div class="filter" data-filter="Top Rated">
-      <i class="fa-solid fa-star"></i>
-      Top Rated
-    </div>
-    <div class="filter" data-filter="Pet Friendly">
-      <i class="fa-solid fa-paw"></i>
-      Pet Friendly
-    </div>
-  </div>
+    <h2 class="fw-bold mb-1">Find Rooms, PGs &amp; Hostels Near Your College</h2>
+    <p class="text-muted mb-3">
+      Moving from another city? Search verified stays near top Indore campuses with distance, stay type, and monthly budget filters.
+    </p>
 
-  <div class="tax-toggle">
-    <label class="toggle-label">
-      <span class="toggle-text">Price with Tax</span>
-      <input type="checkbox" id="taxToggle" class="toggle-checkbox">
-      <span class="toggle-slider"></span>
-    </label>
-  </div>
-</div><div class="container my-4">
-  <!-- <h3 class="mb-4">All Listings</h3> -->
-
-  <div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-3" id="listingsContainer">
-    <% for (let listing of allListings) { %>
-      <div class="col listing-item" data-category="<%= listing.category || '' %>">
-        <a href="/listings/<%= listing._id %>" class="text-decoration-none text-dark d-block h-100">
-          <div class="card h-100 listing-card">
-            <% 
-              const _defaultImage = 'https://images.unsplash.com/photo-1625505826533-5c80aca7d157?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGdvYXxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60';
-              const imgSrc = (listing && listing.image)
-                ? (typeof listing.image === 'string' ? listing.image : (listing.image.url || _defaultImage))
-                : _defaultImage;
-            %>
-            <img
-              src="<%= imgSrc %>"
-              class="card-img-top"
-              alt="<%= listing.title %>"
-              style="height: 20rem; object-fit: cover;"
-              loading="lazy"
-            />
-            <div class="card-body">
-              <h5 class="card-title mb-2"><%= listing && listing.title ? listing.title : 'Untitled' %></h5>
-              <p class="card-text mb-0 price-display" data-base-price="<%= listing.price || 0 %>">
-&#8377; <%= listing.price ? listing.price.toLocaleString("en-IN") : "Price not available" %>
-              </p>
-            </div>
-          </div>
-        </a>
+    <form method="GET" action="/listings" class="row g-2 align-items-end mb-3">
+      <% if (q) { %>
+        <input type="hidden" name="q" value="<%= q %>">
+      <% } %>
+      <div class="col-md-4">
+        <label for="collegeSelect" class="form-label small fw-semibold mb-1">Select College (Indore)</label>
+        <select id="collegeSelect" name="college" class="form-select">
+          <option value="">All Colleges &amp; Areas</option>
+          <% for (const col of colleges) { %>
+            <option value="<%= col.slug %>" <%= selectedCollegeSlug === col.slug ? 'selected' : '' %>>
+              <%= col.name %> (<%= col.area %>)
+            </option>
+          <% } %>
+        </select>
       </div>
-    <% } %>
+      <div class="col-md-3">
+        <label for="stayTypeSelect" class="form-label small fw-semibold mb-1">Stay Type</label>
+        <select id="stayTypeSelect" name="stayType" class="form-select">
+          <option value="">All (Room / PG / Hostel)</option>
+          <% for (const st of stayTypes) { %>
+            <option value="<%= st %>" <%= selectedStayType === st ? 'selected' : '' %>><%= st %></option>
+          <% } %>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="maxPriceSelect" class="form-label small fw-semibold mb-1">Monthly Budget</label>
+        <select id="maxPriceSelect" name="maxPrice" class="form-select">
+          <option value="">Any Budget</option>
+          <option value="5000" <%= selectedMaxPrice === 5000 ? 'selected' : '' %>>Under &#8377;5,000</option>
+          <option value="7500" <%= selectedMaxPrice === 7500 ? 'selected' : '' %>>Under &#8377;7,500</option>
+          <option value="10000" <%= selectedMaxPrice === 10000 ? 'selected' : '' %>>Under &#8377;10,000</option>
+          <option value="15000" <%= selectedMaxPrice === 15000 ? 'selected' : '' %>>Under &#8377;15,000</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-dark add-btn w-100">Find</button>
+        <% if (selectedCollegeSlug || selectedStayType || selectedMaxPrice || q) { %>
+          <a href="/listings" class="btn btn-outline-secondary">Reset</a>
+        <% } %>
+      </div>
+    </form>
+
+    <!-- One-Click Indore College Pills -->
+    <div class="college-pills">
+      <a href="/listings" class="college-pill <%= !selectedCollegeSlug ? 'active' : '' %>">
+        <i class="fa-solid fa-border-all"></i> All Stays
+      </a>
+      <% for (const col of colleges) { %>
+        <a href="/listings?college=<%= col.slug %><%= selectedStayType ? '&stayType=' + encodeURIComponent(selectedStayType) : '' %><%= selectedMaxPrice ? '&maxPrice=' + selectedMaxPrice : '' %>"
+           class="college-pill <%= selectedCollegeSlug === col.slug ? 'active' : '' %>">
+          <i class="fa-solid fa-building-columns"></i> <%= col.shortName %>
+        </a>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Category Chips & Tax Toggle -->
+  <div class="filters-section px-0 mb-3">
+    <div id="filters" class="my-0 p-0 justify-content-start">
+      <div class="filter filter-active" data-filter="all">
+        <i class="fa-solid fa-fire"></i>
+        All
+      </div>
+      <div class="filter" data-filter="Rooms">
+        <i class="fa-solid fa-bed"></i>
+        Rooms
+      </div>
+      <div class="filter" data-filter="Iconic Cities">
+        <i class="fa-solid fa-landmark"></i>
+        City Hubs
+      </div>
+      <div class="filter" data-filter="Top Rated">
+        <i class="fa-solid fa-star"></i>
+        Top Rated
+      </div>
+      <div class="filter" data-filter="Pet Friendly">
+        <i class="fa-solid fa-paw"></i>
+        Pet Friendly
+      </div>
+    </div>
+
+    <div class="tax-toggle">
+      <label class="toggle-label">
+        <span class="toggle-text">Price with Tax</span>
+        <input type="checkbox" id="taxToggle" class="toggle-checkbox">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
   </div>
+
+  <!-- AI Travel Concierge -->
+  <div class="card ai-concierge-card mb-4">
+    <div class="card-body p-3">
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+        <div>
+          <h6 class="mb-1 fw-bold"><i class="fa-solid fa-wand-magic-sparkles me-1 text-danger"></i> Ask Wanderlust AI</h6>
+          <small class="text-muted">Try: "PG near Medi-Caps under 7000" or "Boys hostel near DAVV with food"</small>
+        </div>
+        <form id="aiSearchForm" class="d-flex gap-2 flex-grow-1" style="max-width: 520px;">
+          <input type="text" id="aiQueryInput" class="form-control form-control-sm" placeholder="Ask AI to recommend a room, PG, or hostel..." required />
+          <button type="submit" id="aiQueryBtn" class="btn btn-dark btn-sm text-nowrap">Ask AI</button>
+        </form>
+      </div>
+      <div id="aiResultBox" class="mt-3 d-none">
+        <p id="aiResultSummary" class="mb-2 small fw-semibold"></p>
+        <div id="aiResultMatches" class="d-flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <% if (selectedCollege) { %>
+    <div class="alert alert-light border d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <strong><i class="fa-solid fa-location-dot text-danger me-1"></i> Showing stays near <%= selectedCollege.name %></strong>
+        <span class="text-muted ms-2 small">(<%= selectedCollege.area %>)</span>
+      </div>
+      <span class="badge text-bg-dark"><%= allListings.length %> found</span>
+    </div>
+  <% } %>
+
+  <% if (allListings.length === 0) { %>
+    <div class="text-center py-5 bg-white rounded-4 border">
+      <i class="fa-solid fa-house-circle-exclamation fa-2x text-muted mb-3"></i>
+      <h5 class="fw-bold">No stays matched your filters</h5>
+      <p class="text-muted mb-3">Try clearing the budget or stay-type filter, or list a new property near this college.</p>
+      <a href="/listings" class="btn btn-dark add-btn me-2">View All Stays</a>
+      <a href="/listings/new" class="btn btn-outline-dark">List a Room / PG</a>
+    </div>
+  <% } else { %>
+    <div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-4" id="listingsContainer">
+      <% for (let listing of allListings) { %>
+        <div class="col listing-item" data-category="<%= listing.category || '' %>">
+          <a href="/listings/<%= listing._id %>" class="text-decoration-none text-dark d-block h-100">
+            <div class="card h-100 listing-card">
+              <%
+                const _defaultImage = 'https://images.unsplash.com/photo-1625505826533-5c80aca7d157?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGdvYXxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60';
+                const imgSrc = (listing && listing.image)
+                  ? (typeof listing.image === 'string' ? listing.image : (listing.image.url || _defaultImage))
+                  : _defaultImage;
+              %>
+              <div class="listing-img-wrap">
+                <img
+                  src="<%= imgSrc %>"
+                  class="card-img-top"
+                  alt="<%= listing.title %>"
+                  style="height: 15.5rem;"
+                  loading="lazy"
+                />
+                <% if (listing.stayType) { %>
+                  <span class="stay-badge"><%= listing.stayType %><%= listing.genderPreference && listing.genderPreference !== 'Any' ? ' • ' + listing.genderPreference : '' %></span>
+                <% } %>
+                <% if (listing.distanceKm != null) { %>
+                  <span class="distance-badge">~<%= listing.distanceKm %> km from <%= selectedCollege ? selectedCollege.shortName : (listing.nearbyCollege || 'campus') %></span>
+                <% } %>
+              </div>
+              <div class="card-body d-flex flex-column">
+                <h5 class="card-title fw-bold mb-1"><%= listing && listing.title ? listing.title : 'Untitled' %></h5>
+                <p class="text-muted small mb-2">
+                  <i class="fa-solid fa-location-dot me-1"></i><%= listing.location || 'Indore' %><%= listing.country ? ', ' + listing.country : '' %>
+                  <% if (listing.nearbyCollege) { %>
+                    <br><i class="fa-solid fa-graduation-cap me-1 text-danger"></i>Near <%= listing.nearbyCollege %>
+                  <% } %>
+                </p>
+
+                <% if (Array.isArray(listing.amenities) && listing.amenities.length > 0) { %>
+                  <div class="d-flex flex-wrap gap-1 mb-3">
+                    <% for (const am of listing.amenities.slice(0, 3)) { %>
+                      <span class="amenity-chip"><%= am %></span>
+                    <% } %>
+                  </div>
+                <% } %>
+
+                <p class="card-text mt-auto mb-0 fw-bold price-display"
+                   data-has-price="<%= listing.price != null ? '1' : '0' %>"
+                   data-base-price="<%= listing.price || 0 %>">
+                  <% if (listing.price != null) { %>
+                    &#8377; <%= listing.price.toLocaleString("en-IN") %> <span class="text-muted fw-normal small">/ month</span>
+                  <% } else { %>
+                    Price not available
+                  <% } %>
+                </p>
+              </div>
+            </div>
+          </a>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
 </div>
 
 <script>
-  // Tax toggle functionality
   const taxToggle = document.getElementById('taxToggle');
-  const TAX_RATE = 0.18; // 18% GST for India
+  const TAX_RATE = 0.18;
 
-  taxToggle.addEventListener('change', function() {
-    updateAllPrices();
-  });
+  if (taxToggle) {
+    taxToggle.addEventListener('change', updateAllPrices);
+  }
 
   function updateAllPrices() {
     const priceDisplays = document.querySelectorAll('.price-display');
     priceDisplays.forEach(display => {
+      if (display.getAttribute('data-has-price') !== '1') return;
       const basePrice = parseFloat(display.getAttribute('data-base-price'));
-      let displayPrice;
-      let priceText;
-
       if (taxToggle.checked) {
-        displayPrice = Math.round(basePrice * (1 + TAX_RATE));
-        priceText = '₹ ' + displayPrice.toLocaleString("en-IN") + ' <span class="tax-label">(+18% GST)</span>';
+        const displayPrice = Math.round(basePrice * (1 + TAX_RATE));
+        display.innerHTML = '₹ ' + displayPrice.toLocaleString("en-IN") + ' <span class="tax-label">(+18% GST)</span>';
       } else {
-        displayPrice = basePrice;
-        priceText = '₹ ' + displayPrice.toLocaleString("en-IN");
+        display.innerHTML = '₹ ' + basePrice.toLocaleString("en-IN") + ' <span class="text-muted fw-normal small">/ month</span>';
       }
-
-      display.innerHTML = priceText;
     });
   }
 
-  // Filter functionality
   document.querySelectorAll('.filter').forEach(filter => {
     filter.addEventListener('click', function() {
       const filterValue = this.getAttribute('data-filter');
       const listingItems = document.querySelectorAll('.listing-item');
-      
-      // Remove active class from all filters
+
       document.querySelectorAll('.filter').forEach(f => f.classList.remove('filter-active'));
-      
-      // Add active class to clicked filter
       this.classList.add('filter-active');
-      
-      // Filter listings
+
       listingItems.forEach(item => {
         const category = item.getAttribute('data-category');
-        
-        if (filterValue === 'all' || category === filterValue) {
-          item.style.display = 'block';
-        } else {
-          item.style.display = 'none';
-        }
+        item.style.display = (filterValue === 'all' || category === filterValue) ? 'block' : 'none';
       });
     });
   });
+
+  const aiSearchForm = document.getElementById('aiSearchForm');
+  if (aiSearchForm) {
+    aiSearchForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('aiQueryInput');
+      const btn = document.getElementById('aiQueryBtn');
+      const resultBox = document.getElementById('aiResultBox');
+      const summaryEl = document.getElementById('aiResultSummary');
+      const matchesEl = document.getElementById('aiResultMatches');
+      const query = input.value.trim();
+      if (!query) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Thinking...';
+      resultBox.classList.remove('d-none');
+      summaryEl.textContent = 'Finding the best stays for you...';
+      matchesEl.innerHTML = '';
+
+      try {
+        const res = await fetch('/api/ai/recommend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          summaryEl.textContent = data.error || 'Could not process your request.';
+          return;
+        }
+        summaryEl.textContent = data.summary || 'Recommended stays:';
+        (data.matches || []).forEach((item) => {
+          const a = document.createElement('a');
+          a.href = `/listings/${item._id}`;
+          a.className = 'btn btn-outline-dark btn-sm';
+          const priceStr = item.price != null ? ` - ₹${Number(item.price).toLocaleString('en-IN')}` : '';
+          const typeStr = item.stayType ? `[${item.stayType}] ` : '';
+          a.textContent = `${typeStr}${item.title} (${item.nearbyCollege || item.location || ''}${priceStr})`;
+          matchesEl.appendChild(a);
+        });
+      } catch (err) {
+        summaryEl.textContent = 'Network error while contacting Wanderlust AI.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ask AI';
+      }
+    });
+  }
 </script>

@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Listing = require("./models/listing");
 const Review = require("./models/review.js");
 const ExpressError = require("./utils/expresserror.js");
@@ -5,42 +6,37 @@ const { listingSchema } = require("./schema.js");
 const { reviewSchema } = require("./schema.js");
 
 module.exports.isLoggedIn = (req, res, next) => {
-   
   if (!req.isAuthenticated()) {
-      // Store the original URL for redirect after login
-     req.session.returnTo = req.originalUrl;
+    req.session.returnTo = req.originalUrl;
     req.flash("error", "You must be signed in to do that.");
     return res.redirect("/login");
   }
-    next();
+  next();
 };
 
 module.exports.saveRedirectTo = (req, res, next) => {
   if (req.session.returnTo) {
     res.locals.returnTo = req.session.returnTo;
+    delete req.session.returnTo;
   }
-    next();
+  next();
 };
 
 module.exports.isOwner = async (req, res, next) => {
   const { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    req.flash("error", "Listing not found!");
+    return res.redirect("/listings");
+  }
 
   const listing = await Listing.findById(id);
 
-  //  Check if listing exists
   if (!listing) {
     req.flash("error", "Listing not found!");
     return res.redirect("/listings");
   }
 
-  // Check if owner exists
-  if (!listing.owner) {
-    req.flash("error", "You don't have permission to do that!");
-    return res.redirect(`/listings/${id}`);
-  }
-
-  //  Ownership check
-  if (!listing.owner.equals(req.user._id)) {
+  if (!listing.owner || !listing.owner.equals(req.user._id)) {
     req.flash("error", "You don't have permission to do that!");
     return res.redirect(`/listings/${id}`);
   }
@@ -50,39 +46,51 @@ module.exports.isOwner = async (req, res, next) => {
 
 module.exports.isReviewOwner = async (req, res, next) => {
   const { id, reviewId } = req.params;
+  if (!mongoose.isValidObjectId(reviewId)) {
+    req.flash("error", "Review not found!");
+    return res.redirect(`/listings/${id}`);
+  }
+
   const review = await Review.findById(reviewId);
-  if (!review.author.equals(req.user._id)) {
+  if (!review) {
+    req.flash("error", "Review not found!");
+    return res.redirect(`/listings/${id}`);
+  }
+
+  if (!review.author || !review.author.equals(req.user._id)) {
     req.flash("error", "You don't have permission to do that!");
     return res.redirect(`/listings/${id}`);
   }
   next();
 };
 
- 
 module.exports.validateListing = (req, res, next) => {
-   let {error} = listingSchema.validate(req.body);
+  const { error } = listingSchema.validate(req.body);
   if (error) {
-    let errMsg = error.details.map(el => el.message).join(', ');
+    const errMsg = error.details.map((el) => el.message).join(", ");
     throw new ExpressError(400, errMsg);
-  }else{
-     next();
   }
+  next();
 };
 
 module.exports.validateReview = (req, res, next) => {
-   let {error} = reviewSchema.validate(req.body);
+  const { error } = reviewSchema.validate(req.body);
   if (error) {
-    let errMsg = error.details.map(el => el.message).join(', ');
+    const errMsg = error.details.map((el) => el.message).join(", ");
     throw new ExpressError(400, errMsg);
-  }else{
-     next();
   }
+  next();
 };
 
 module.exports.isReviewAuthor = async (req, res, next) => {
-  const {id, reviewId } = req.params;
+  const { id, reviewId } = req.params;
+  if (!mongoose.isValidObjectId(reviewId)) {
+    req.flash("error", "Review not found!");
+    return res.redirect(`/listings/${id}`);
+  }
+
   const review = await Review.findById(reviewId);
-  if(!review.author.equals(res.local.currentUser._id)){
+  if (!review || !review.author || !review.author.equals(req.user._id)) {
     req.flash("error", "You don't have permission to do that!");
     return res.redirect(`/listings/${id}`);
   }

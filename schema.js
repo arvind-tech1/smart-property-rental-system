@@ -19,7 +19,14 @@ module.exports.listingSchema = Joi.object({
             type: Joi.string().valid('Point').default('Point'),
             coordinates: Joi.array().items(Joi.number()).length(2).required()
         }).required(),
-        category: Joi.string().valid('', 'Rooms', 'Iconic Cities', 'Top Rated', 'Pet Friendly').allow('')
+        category: Joi.string().valid('Rooms', 'Iconic Cities', 'Top Rated', 'Pet Friendly').allow('', null).optional(),
+        stayType: Joi.string().valid('Room', 'PG', 'Hostel', 'Flat / Apartment').allow('', null).optional(),
+        nearbyCollege: Joi.string().allow('', null).optional(),
+        genderPreference: Joi.string().valid('Any', 'Boys', 'Girls', 'Co-ed').allow('', null).optional(),
+        amenities: Joi.alternatives().try(
+            Joi.array().items(Joi.string()),
+            Joi.string().allow('', null)
+        ).optional()
     }).required(),
 });
 

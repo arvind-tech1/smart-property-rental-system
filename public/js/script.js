@@ -18,18 +18,67 @@
   })
 })()
 
-// Image preview functionality
-document.getElementById('imageInput').addEventListener('change', function(event) {
-  const file = event.target.files[0];
-  if (file) {
-    document.getElementById('fileName').textContent = file.name;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      document.getElementById('previewImg').src = e.target.result;
-      document.getElementById('imagePreview').style.display = 'block';
-    };
-    reader.readAsDataURL(file);
-  } else {
-    document.getElementById('imagePreview').style.display = 'none';
-  }
-});
+// Image preview functionality (only present on forms with #imageInput)
+const imageInput = document.getElementById('imageInput');
+if (imageInput) {
+  imageInput.addEventListener('change', function(event) {
+    const file = event.target.files[0];
+    const previewContainer = document.getElementById('imagePreview');
+    const fileNameEl = document.getElementById('fileName');
+    const previewImg = document.getElementById('previewImg');
+
+    if (file && previewContainer && fileNameEl && previewImg) {
+      fileNameEl.textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        previewImg.src = e.target.result;
+        previewContainer.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    } else if (previewContainer) {
+      previewContainer.style.display = 'none';
+    }
+  });
+}
+
+// Shared AI description generator handler for new/edit listing forms
+const aiDescribeBtn = document.getElementById('aiDescribeBtn');
+if (aiDescribeBtn) {
+  aiDescribeBtn.addEventListener('click', async () => {
+    const statusEl = document.getElementById('aiDescribeStatus');
+    const title = document.querySelector('[name="listing[title]"]')?.value || '';
+    const location = document.querySelector('[name="listing[location]"]')?.value || '';
+    const country = document.querySelector('[name="listing[country]"]')?.value || '';
+    const category = document.querySelector('[name="listing[category]"]')?.value || '';
+    const stayType = document.querySelector('[name="listing[stayType]"]')?.value || '';
+    const nearbyCollege = document.querySelector('[name="listing[nearbyCollege]"]')?.value || '';
+    const price = document.querySelector('[name="listing[price]"]')?.value || '';
+    const descriptionEl = document.querySelector('[name="listing[description]"]');
+
+    aiDescribeBtn.disabled = true;
+    aiDescribeBtn.textContent = 'Generating...';
+    if (statusEl) statusEl.textContent = '';
+
+    try {
+      const res = await fetch('/api/ai/describe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, location, country, category, stayType, nearbyCollege, price }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (statusEl) statusEl.textContent = data.error || 'Could not generate description.';
+      } else if (descriptionEl && data.description) {
+        descriptionEl.value = data.description;
+        if (statusEl) {
+          statusEl.textContent = data.note || 'Description generated!';
+        }
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = 'Network error while contacting AI service.';
+    } finally {
+      aiDescribeBtn.disabled = false;
+      aiDescribeBtn.textContent = 'Generate with AI';
+    }
+  });
+}

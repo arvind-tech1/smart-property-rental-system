@@ -1,19 +1,19 @@
-//yaha pe pehle database ko khali kiya hai or usme data insert kiya hai or initdb ko call kiya hai.
-
-
+require("dotenv").config({ path: require("path").join(__dirname, "..", ".env") });
 const mongoose = require("mongoose");
 const initData = require("./data.js");
 const Listing = require("../models/listing.js");
-const { init } = require("../models/review.js");
 
-const MONGO_URL = "mongodb://127.0.0.1:27017/wanderlust";
+const MONGO_URL = process.env.ATLASDB_URL || "mongodb://127.0.0.1:27017/wanderlust";
 
 main()
   .then(() => {
     console.log("connected to DB");
+    return initDB();
   })
+  .then(() => mongoose.connection.close())
   .catch((err) => {
     console.log(err);
+    process.exit(1);
   });
 
 async function main() {
@@ -22,12 +22,14 @@ async function main() {
 
 const initDB = async () => {
   await Listing.deleteMany({});
-  initData.data.map((obj)=>({
+  const seededData = initData.data.map((obj) => ({
     ...obj,
-    owner: "6999485945facc540d83afa4" 
-  }))
-  await Listing.insertMany(initData.data);
+    owner: obj.owner || "6999485945facc540d83afa4",
+    geometry: obj.geometry || {
+      type: "Point",
+      coordinates: [77.209, 28.6139],
+    },
+  }));
+  await Listing.insertMany(seededData);
   console.log("data was initialized");
 };
-
-initDB();

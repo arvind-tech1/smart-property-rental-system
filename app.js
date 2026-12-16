@@ -1,88 +1,82 @@
-if(process.env.NODE_ENV !== "production"){
+if (process.env.NODE_ENV !== "production") {
   require("dotenv").config();
 }
 
-
-console.log(process.env.SECRET);
-
 const express = require("express");
 const app = express();
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 const mongoose = require("mongoose");
 const path = require("path");
 const methodOverride = require("method-override");
-const ejsMate= require("ejs-mate");
+const ejsMate = require("ejs-mate");
 const ExpressError = require("./utils/expresserror.js");
 const dbUrl = process.env.ATLASDB_URL;
 const session = require("express-session");
 const MongoStore = require("connect-mongo").default;
 const flash = require("connect-flash");
-const listingRouter= require("./routes/listing.js");
+const listingRouter = require("./routes/listing.js");
 const reviewRouter = require("./routes/review.js");
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
 const userRouter = require("./routes/user.js");
+const aiRouter = require("./routes/ai.js");
 
-main()
+if (!dbUrl) {
+  console.error("Missing ATLASDB_URL environment variable");
+  process.exit(1);
+}
+
+mongoose.set("bufferTimeoutMS", 30000);
+const dbConnectPromise = mongoose
+  .connect(dbUrl, {
+    serverSelectionTimeoutMS: 30000,
+  })
+  .then((m) => {
+    console.log("Connected to MongoDB Atlas");
+    return m;
+  })
+  .catch((err) => {
+    console.error("Failed to connect to MongoDB Atlas:", err.message);
+    throw err;
+  });
+
+dbConnectPromise
   .then(() => {
-    console.log("connected to DB");
-    // start the server only after DB connection is established
-    app.listen(8080, () => {
-      console.log("server is listening to port 8080");
+    const port = process.env.PORT || 8080;
+    app.listen(port, () => {
+      console.log(`Server is listening on port ${port}`);
     });
   })
   .catch((err) => {
-    console.log(err);
+    console.error("Startup error:", err);
+    process.exit(1);
   });
 
-async function main() {
-  if (!dbUrl) {
-    console.error("Missing ATLASDB_URL environment variable");
-    process.exit(1);
-  }
-  // increase buffer timeout and ensure modern parser/topology
-  mongoose.set("bufferTimeoutMS", 30000);
-  try {
-    await mongoose.connect(dbUrl, {
-      // keep selection timeout modest; driver defaults are safe
-      serverSelectionTimeoutMS: 30000
-    });
-  } catch (err) {
-    console.error("Failed to connect to MongoDB Atlas:", err.message);
-    console.error("Common causes: Atlas IP access list blocks your IP, or the connection string is incorrect.");
-    console.error("1) In Atlas Console -> Network Access, add your current IP or 0.0.0.0/0 for testing.");
-    console.error("2) Ensure `ATLASDB_URL` includes the correct user, password, and database name (e.g. /wanderlust?retryWrites=true&w=majority).");
-    throw err;
-  }
-}
-app.use(express.static('public'));
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(methodOverride("_method"));
-app.engine("ejs",ejsMate);
-app.use(express.static(path.join(__dirname, "/public")));//for css frontended files k liye 
+app.engine("ejs", ejsMate);
+app.use(express.static(path.join(__dirname, "public")));
 
 const sessionOptions = {
-  store: new MongoStore({
-    mongoUrl: dbUrl,
-    touchAfter: 24 * 3600 // lazy session update (in seconds)
+  store: MongoStore.create({
+    clientPromise: dbConnectPromise.then((m) => m.connection.getClient()),
+    touchAfter: 24 * 3600,
   }),
   secret: process.env.SECRET || "thisshouldbeabettersecret!",
   resave: false,
-  saveUninitialized: true,
+  saveUninitialized: false,
   cookie: {
-    expires: Date.now() + 1000 * 60 * 60 * 24 * 7, // 1 week
     maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production" // HTTPS only in production
-  }
+    secure: process.env.NODE_ENV === "production",
+  },
 };
-
-// //Root Route
-// app.get("/", (req, res) => {
-//   res.send("Hi, I am root");
-// });
 
 app.use(session(sessionOptions));
 app.use(flash());
@@ -95,28 +89,39 @@ passport.deserializeUser(User.deserializeUser());
 app.use((req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
-    res.locals.currentUser = req.user;
+  res.locals.currentUser = req.user;
   next();
 });
 
+app.get("/", (req, res) => {
+  res.redirect("/listings");
+});
 
-app.get("/demouser",async (req,res)=>{
- let fakeuser = new User({
-  username:"demouser",
-  email:"demouser@gmail.com"
+app.get("/health", (req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({ status: dbReady ? "ok" : "degraded" });
+});
+
+app.get("/privacy", (req, res) => {
+  res.render("info.ejs", {
+    title: "Privacy Policy",
+    heading: "Privacy Policy",
+    body: "Wanderlust stores only the account, listing, and review information needed to provide the platform.",
   });
-  let registeredUser = await User.register(fakeuser,"demopassword");
-  res.send(registeredUser);
-}
-);
-// app.use("/reviews", reviewRouter);
+});
 
+app.get("/terms", (req, res) => {
+  res.render("info.ejs", {
+    title: "Terms of Service",
+    heading: "Terms of Service",
+    body: "By using Wanderlust, you agree to post accurate property details and respectful community reviews.",
+  });
+});
 
-app.use("/listings",listingRouter);
+app.use("/listings", listingRouter);
 app.use("/", reviewRouter);
 app.use("/", userRouter);
-
-
+app.use("/api/ai", aiRouter);
 
 // Handle 404 errors
 app.use((req, res, next) => {
@@ -125,9 +130,13 @@ app.use((req, res, next) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  let {statusCode = 500, message = "Something went wrong!"} = err;
-  res.status(statusCode).render("error.ejs",{message});
+  console.error("Unhandled route error:", err);
+  if (res.headersSent) {
+    return next(err);
+  }
+  const { statusCode = 500, message = "Something went wrong!" } = err;
+  if (req.originalUrl.startsWith("/api/")) {
+    return res.status(statusCode).json({ error: message });
+  }
+  res.status(statusCode).render("error.ejs", { message });
 });
-
-
-// server is started after DB connection (see above)

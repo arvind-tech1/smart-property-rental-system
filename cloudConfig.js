@@ -12,9 +12,8 @@ cloudinary.config({
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
-    folder: 'wanderlust',
-    allowedFormat: ['jpeg', 'png', 'jpg'],
-    public_id: (req, file) => 'computed-filename-using-request',
+    folder: "wanderlust",
+    allowed_formats: ["jpeg", "png", "jpg", "webp", "avif"],
   },
 });
 
