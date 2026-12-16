@@ -61,12 +61,24 @@ const listingSchema = new Schema({
   amenities: {
     type: [String],
     default: []
+  },
+  contactPhone: {
+    type: String,
+    trim: true,
+    required: false
+  },
+  contactEmail: {
+    type: String,
+    trim: true,
+    required: false
   }
 
 });
 listingSchema.post("findOneAndDelete", async function (doc) {
   if (doc) {
     await Review.deleteMany({_id: { $in: doc.reviews } });
+    const Booking = require("./booking.js");
+    await Booking.deleteMany({ listing: doc._id });
   }
 });
 

@@ -132,6 +132,82 @@ const INDORE_SAMPLE_LISTINGS = [
     amenities: ["WiFi", "Food / Mess", "Laundry", "24x7 Security"],
     geometry: { type: "Point", coordinates: [75.9395, 22.8172] },
   },
+  {
+    title: "Mata Mandir Scholar PG near MANIT Bhopal",
+    description:
+      "Comfortable student PG 700m from MANIT Bhopal gate with fiber WiFi, nutritious meals, RO water, and study desks.",
+    image: {
+      url: "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80",
+      filename: "bhopal_manit_pg_8",
+    },
+    price: 6200,
+    location: "Mata Mandir, Bhopal",
+    country: "India",
+    category: "Top Rated",
+    stayType: "PG",
+    nearbyCollege: "MANIT Bhopal",
+    genderPreference: "Boys",
+    amenities: ["WiFi", "Food / Mess", "Laundry", "24x7 Security"],
+    contactPhone: "+91 9826000001",
+    geometry: { type: "Point", coordinates: [77.4105, 23.2185] },
+  },
+  {
+    title: "Madhav Nagar Student Room near Vikram University",
+    description:
+      "Quiet independent room in Madhav Nagar, Ujjain — walking distance to Vikram University and Kothi Road.",
+    image: {
+      url: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80",
+      filename: "ujjain_vikram_room_9",
+    },
+    price: 4500,
+    location: "Madhav Nagar, Ujjain",
+    country: "India",
+    category: "Rooms",
+    stayType: "Room",
+    nearbyCollege: "Vikram University Ujjain",
+    genderPreference: "Any",
+    amenities: ["WiFi", "Parking"],
+    contactPhone: "+91 9826000002",
+    geometry: { type: "Point", coordinates: [75.7941, 23.1622] },
+  },
+  {
+    title: "Shivajinagar Girls Hostel near COEP Pune",
+    description:
+      "Modern, secure girls hostel 5 minutes from COEP Technological University and Shivajinagar metro station.",
+    image: {
+      url: "https://images.unsplash.com/photo-1536376072261-38c75010e6c9?auto=format&fit=crop&w=800&q=80",
+      filename: "pune_coep_hostel_10",
+    },
+    price: 9500,
+    location: "Shivajinagar, Pune",
+    country: "India",
+    category: "Iconic Cities",
+    stayType: "Hostel",
+    nearbyCollege: "COEP Technological University",
+    genderPreference: "Girls",
+    amenities: ["WiFi", "Food / Mess", "AC", "24x7 Security"],
+    contactPhone: "+91 9826000003",
+    geometry: { type: "Point", coordinates: [73.8542, 18.5275] },
+  },
+  {
+    title: "Kamla Nagar Residency near DU North Campus",
+    description:
+      "Twin and single student rooms in Kamla Nagar right beside Delhi University North Campus with AC, WiFi, and home meals.",
+    image: {
+      url: "https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=800&q=80",
+      filename: "delhi_du_pg_11",
+    },
+    price: 11500,
+    location: "Kamla Nagar, Delhi",
+    country: "India",
+    category: "Top Rated",
+    stayType: "PG",
+    nearbyCollege: "Delhi University (North Campus)",
+    genderPreference: "Co-ed",
+    amenities: ["WiFi", "Food / Mess", "AC", "Laundry"],
+    contactPhone: "+91 9826000004",
+    geometry: { type: "Point", coordinates: [77.2065, 28.6815] },
+  },
 ];
 
 async function seedIndore() {

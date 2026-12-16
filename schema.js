@@ -26,7 +26,9 @@ module.exports.listingSchema = Joi.object({
         amenities: Joi.alternatives().try(
             Joi.array().items(Joi.string()),
             Joi.string().allow('', null)
-        ).optional()
+        ).optional(),
+        contactPhone: Joi.string().trim().max(25).allow('', null).optional(),
+        contactEmail: Joi.string().trim().email({ tlds: { allow: false } }).allow('', null).optional()
     }).required(),
 });
 
@@ -34,6 +36,16 @@ module.exports.reviewSchema = Joi.object({
     review: Joi.object({
         rating: Joi.number().required().min(1).max(5),
         comment: Joi.string().required()
+    }).required(),
+});
+
+module.exports.bookingSchema = Joi.object({
+    booking: Joi.object({
+        requestType: Joi.string().valid('Book Stay', 'Schedule Visit').default('Book Stay'),
+        moveInDate: Joi.date().required(),
+        durationMonths: Joi.number().integer().min(1).max(36).default(1),
+        phone: Joi.string().trim().min(7).max(20).required(),
+        message: Joi.string().trim().max(500).allow('', null).optional()
     }).required(),
 });
 

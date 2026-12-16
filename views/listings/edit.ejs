@@ -29,11 +29,15 @@
           </div>
 
           <div class="mb-3 col-md-4">
-            <label for="nearbyCollege" class="form-label fw-semibold">Nearest College (Indore)</label>
+            <label for="nearbyCollege" class="form-label fw-semibold">Nearest College</label>
             <select id="nearbyCollegeSelect" name="listing[nearbyCollege]" class="form-select">
               <option value="">-- Optional --</option>
-              <% for (const col of colleges) { %>
-                <option value="<%= col.name %>" <%= listing.nearbyCollege === col.name ? 'selected' : '' %>><%= col.name %></option>
+              <% for (const cName of cities) { %>
+                <optgroup label="<%= cName %>">
+                  <% for (const col of colleges.filter(x => x.city === cName)) { %>
+                    <option value="<%= col.name %>" <%= listing.nearbyCollege === col.name ? 'selected' : '' %>><%= col.name %></option>
+                  <% } %>
+                </optgroup>
               <% } %>
             </select>
           </div>
@@ -105,6 +109,17 @@
           <label for="location" class="form-label fw-semibold">Location</label>
           <input name="listing[location]" value="<%= listing.location %>" class="form-control" required />
           <div class="invalid-feedback">Location should be valid</div>
+        </div>
+
+        <div class="row">
+          <div class="mb-3 col-md-6">
+            <label for="contactPhone" class="form-label fw-semibold">Owner Phone / WhatsApp (Optional)</label>
+            <input name="listing[contactPhone]" value="<%= listing.contactPhone || '' %>" placeholder="e.g., 9876543210" type="tel" class="form-control" />
+          </div>
+          <div class="mb-3 col-md-6">
+            <label for="contactEmail" class="form-label fw-semibold">Owner Contact Email (Optional)</label>
+            <input name="listing[contactEmail]" value="<%= listing.contactEmail || '' %>" placeholder="e.g., owner@example.com" type="email" class="form-control" />
+          </div>
         </div>
 
         <div class="mb-3">

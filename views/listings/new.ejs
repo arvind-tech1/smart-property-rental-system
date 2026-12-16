@@ -25,11 +25,15 @@
           </div>
 
           <div class="mb-3 col-md-4">
-            <label for="nearbyCollege" class="form-label fw-semibold">Nearest College (Indore)</label>
+            <label for="nearbyCollege" class="form-label fw-semibold">Nearest College</label>
             <select id="nearbyCollegeSelect" name="listing[nearbyCollege]" class="form-select">
               <option value="">-- Optional --</option>
-              <% for (const col of colleges) { %>
-                <option value="<%= col.name %>" data-lat="<%= col.lat %>" data-lng="<%= col.lng %>" data-area="<%= col.area %>"><%= col.name %></option>
+              <% for (const cName of cities) { %>
+                <optgroup label="<%= cName %>">
+                  <% for (const col of colleges.filter(x => x.city === cName)) { %>
+                    <option value="<%= col.name %>" data-lat="<%= col.lat %>" data-lng="<%= col.lng %>" data-area="<%= col.area %>"><%= col.name %></option>
+                  <% } %>
+                </optgroup>
               <% } %>
             </select>
           </div>
@@ -98,6 +102,17 @@
           <div class="invalid-feedback">Location should be valid</div>
         </div>
 
+        <div class="row">
+          <div class="mb-3 col-md-6">
+            <label for="contactPhone" class="form-label fw-semibold">Owner Phone / WhatsApp (Optional)</label>
+            <input name="listing[contactPhone]" placeholder="e.g., 9876543210" type="tel" class="form-control" />
+          </div>
+          <div class="mb-3 col-md-6">
+            <label for="contactEmail" class="form-label fw-semibold">Owner Contact Email (Optional)</label>
+            <input name="listing[contactEmail]" placeholder="e.g., owner@example.com" type="email" class="form-control" />
+          </div>
+        </div>
+
         <div class="mb-3">
           <label class="form-label fw-semibold d-block">Amenities</label>
           <div class="d-flex flex-wrap gap-3">
@@ -118,7 +133,7 @@
             <button type="button" id="currentLocationBtn" class="btn btn-outline-primary text-nowrap">Current Location</button>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            <% for (const col of colleges) { %>
+            <% for (const col of colleges.slice(0, 6)) { %>
               <button type="button" class="btn btn-sm btn-outline-danger campus-pin-btn"
                 data-name="<%= col.name %>" data-area="<%= col.area %>" data-lat="<%= col.lat %>" data-lng="<%= col.lng %>">
                 Pin <%= col.shortName %>

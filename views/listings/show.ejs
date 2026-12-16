@@ -5,6 +5,11 @@
   const hasCoords = listing.geometry && Array.isArray(listing.geometry.coordinates) && listing.geometry.coordinates.length === 2 && Number.isFinite(Number(listing.geometry.coordinates[0])) && Number.isFinite(Number(listing.geometry.coordinates[1]));
   const _defaultImage = 'https://images.unsplash.com/photo-1625505826533-5c80aca7d157?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGdvYXxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60';
   const imgSrc = listing && listing.image ? (typeof listing.image === 'string' ? listing.image : (listing.image.url || _defaultImage)) : _defaultImage;
+  const isOwnerUser = currentUser && listing.owner && currentUser._id.equals(listing.owner._id);
+  const rawPhone = listing.contactPhone || '';
+  const digitsOnly = rawPhone.replace(/\D/g, '');
+  const waNumber = digitsOnly.length === 10 ? '91' + digitsOnly : digitsOnly;
+  const ownerEmail = listing.contactEmail || (listing.owner && listing.owner.email) || '';
 %>
 <div class="row mt-4">
   <div class="col-lg-8 offset-lg-2">
@@ -57,14 +62,95 @@
           </div>
         <% } %>
 
-        <% if (currentUser && listing.owner && currentUser._id.equals(listing.owner._id)) { %>
+        <% if (isOwnerUser) { %>
           <div class="btns mt-4 pt-3 border-top">
             <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark edit-btn px-4">Edit Listing</a>
             <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE">
               <button class="btn btn-outline-dark px-4">Delete</button>
             </form>
+            <a href="/bookings" class="btn btn-outline-primary ms-auto">Manage Requests</a>
           </div>
         <% } %>
+      </div>
+    </div>
+
+    <!-- Owner Contact & Booking / Visit Request -->
+    <div class="row g-4 mb-4">
+      <div class="col-md-5">
+        <div class="bg-white p-4 rounded-4 border shadow-sm h-100">
+          <h5 class="fw-bold mb-2"><i class="fa-solid fa-address-card text-danger me-2"></i>Owner Contact</h5>
+          <p class="text-muted small mb-3">Reach out directly to <strong>@<%= listing.owner ? listing.owner.username : 'Owner' %></strong> for room availability or visit timings.</p>
+
+          <div class="d-grid gap-2">
+            <% if (rawPhone) { %>
+              <a href="tel:<%= rawPhone %>" class="btn btn-outline-dark">
+                <i class="fa-solid fa-phone me-2"></i>Call <%= rawPhone %>
+              </a>
+              <% if (waNumber.length >= 10) { %>
+                <a href="https://wa.me/<%= waNumber %>?text=<%= encodeURIComponent('Hi, I am interested in "' + listing.title + '" on Smart Property Rental System.') %>"
+                   target="_blank" rel="noopener" class="btn btn-success">
+                  <i class="fa-brands fa-whatsapp me-2"></i>Chat on WhatsApp
+                </a>
+              <% } %>
+            <% } %>
+            <% if (ownerEmail) { %>
+              <a href="mailto:<%= ownerEmail %>?subject=<%= encodeURIComponent('Inquiry: ' + listing.title) %>" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-envelope me-2"></i>Email Owner
+              </a>
+            <% } %>
+            <% if (!rawPhone && !ownerEmail) { %>
+              <p class="small text-muted mb-0">Direct phone/email not listed. Send a booking or visit request using the form.</p>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-7">
+        <div class="bg-white p-4 rounded-4 border shadow-sm h-100">
+          <h5 class="fw-bold mb-2"><i class="fa-solid fa-calendar-check text-danger me-2"></i>Book Stay or Schedule Visit</h5>
+          <% if (isOwnerUser) { %>
+            <p class="text-muted small mb-3">You own this listing. View and approve incoming student requests in your bookings dashboard.</p>
+            <a href="/bookings" class="btn btn-dark add-btn">View Incoming Requests</a>
+          <% } else if (!currentUser) { %>
+            <p class="text-muted small mb-3">Sign in to send a move-in booking or property visit request to the owner.</p>
+            <a href="/login" class="btn btn-dark add-btn">Log in to Request Booking</a>
+          <% } else if (!listing.owner) { %>
+            <p class="text-muted small mb-0">This sample listing does not have an assigned owner account.</p>
+          <% } else { %>
+            <form action="/listings/<%= listing._id %>/bookings" method="POST" class="needs-validation" novalidate>
+              <div class="row g-2 mb-2">
+                <div class="col-sm-6">
+                  <label class="form-label small fw-semibold mb-1">Request Type</label>
+                  <select name="booking[requestType]" class="form-select form-select-sm" required>
+                    <option value="Book Stay">Book Stay</option>
+                    <option value="Schedule Visit">Schedule Visit</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label small fw-semibold mb-1">Move-in / Visit Date</label>
+                  <input type="date" name="booking[moveInDate]" class="form-control form-control-sm" required>
+                  <div class="invalid-feedback">Please pick a date.</div>
+                </div>
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-sm-6">
+                  <label class="form-label small fw-semibold mb-1">Stay Duration (Months)</label>
+                  <input type="number" name="booking[durationMonths]" min="1" max="36" value="6" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label small fw-semibold mb-1">Your Phone / WhatsApp</label>
+                  <input type="tel" name="booking[phone]" placeholder="e.g., 9876543210" class="form-control form-control-sm" required>
+                  <div class="invalid-feedback">Enter your contact number.</div>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Message to Owner (Optional)</label>
+                <textarea name="booking[message]" rows="2" class="form-control form-control-sm" placeholder="e.g., Joining Medi-Caps in July, looking for single room with mess"></textarea>
+              </div>
+              <button class="btn btn-dark add-btn w-100">Send Request to Owner</button>
+            </form>
+          <% } %>
+        </div>
       </div>
     </div>
 

@@ -23,6 +23,7 @@ const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
 const userRouter = require("./routes/user.js");
 const aiRouter = require("./routes/ai.js");
+const bookingRouter = require("./routes/booking.js");
 
 if (!dbUrl) {
   console.error("Missing ATLASDB_URL environment variable");
@@ -125,6 +126,7 @@ app.get("/terms", (req, res) => {
 app.use("/listings", listingRouter);
 app.use("/", reviewRouter);
 app.use("/", userRouter);
+app.use("/", bookingRouter);
 app.use("/api/ai", aiRouter);
 
 // Handle 404 errors

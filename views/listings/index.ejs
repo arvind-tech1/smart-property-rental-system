@@ -1,43 +1,56 @@
 <% layout('layouts/boilerplate') %>
 
 <div class="container my-4">
-  <!-- Hero College-Wise Student Stay Finder -->
+  <!-- Hero City & College-Wise Student Stay Finder -->
   <section class="hero-finder mb-4">
     <div class="hero-badge">
       <i class="fa-solid fa-graduation-cap"></i>
-      <span>Indore Student & Newcomer Stay Finder</span>
+      <span>Student &amp; Newcomer Stay Finder</span>
     </div>
     <h2 class="fw-bold mb-1">Find Rooms, PGs &amp; Hostels Near Your College</h2>
     <p class="text-muted mb-3">
-      Moving from another city? Search verified stays near top Indore campuses with distance, stay type, and monthly budget filters.
+      Moving to a new city? Filter by city, campus, stay type, and monthly budget—or contact owners and send booking requests directly.
     </p>
 
     <form method="GET" action="/listings" class="row g-2 align-items-end mb-3">
       <% if (q) { %>
         <input type="hidden" name="q" value="<%= q %>">
       <% } %>
-      <div class="col-md-4">
-        <label for="collegeSelect" class="form-label small fw-semibold mb-1">Select College (Indore)</label>
-        <select id="collegeSelect" name="college" class="form-select">
-          <option value="">All Colleges &amp; Areas</option>
-          <% for (const col of colleges) { %>
-            <option value="<%= col.slug %>" <%= selectedCollegeSlug === col.slug ? 'selected' : '' %>>
-              <%= col.name %> (<%= col.area %>)
-            </option>
+      <div class="col-md-2">
+        <label for="citySelect" class="form-label small fw-semibold mb-1">City</label>
+        <select id="citySelect" name="city" class="form-select">
+          <option value="">All Cities</option>
+          <% for (const c of cities) { %>
+            <option value="<%= c %>" <%= selectedCity === c ? 'selected' : '' %>><%= c %></option>
           <% } %>
         </select>
       </div>
-      <div class="col-md-3">
+      <div class="col-md-4">
+        <label for="collegeSelect" class="form-label small fw-semibold mb-1">Select College</label>
+        <select id="collegeSelect" name="college" class="form-select">
+          <option value="">All Colleges &amp; Areas</option>
+          <% for (const cName of cities) { %>
+            <optgroup label="<%= cName %>">
+              <% for (const col of colleges.filter(x => x.city === cName)) { %>
+                <option value="<%= col.slug %>" <%= selectedCollegeSlug === col.slug ? 'selected' : '' %>>
+                  <%= col.name %> (<%= col.area %>)
+                </option>
+              <% } %>
+            </optgroup>
+          <% } %>
+        </select>
+      </div>
+      <div class="col-md-2">
         <label for="stayTypeSelect" class="form-label small fw-semibold mb-1">Stay Type</label>
         <select id="stayTypeSelect" name="stayType" class="form-select">
-          <option value="">All (Room / PG / Hostel)</option>
+          <option value="">All Stays</option>
           <% for (const st of stayTypes) { %>
             <option value="<%= st %>" <%= selectedStayType === st ? 'selected' : '' %>><%= st %></option>
           <% } %>
         </select>
       </div>
-      <div class="col-md-3">
-        <label for="maxPriceSelect" class="form-label small fw-semibold mb-1">Monthly Budget</label>
+      <div class="col-md-2">
+        <label for="maxPriceSelect" class="form-label small fw-semibold mb-1">Max Budget</label>
         <select id="maxPriceSelect" name="maxPrice" class="form-select">
           <option value="">Any Budget</option>
           <option value="5000" <%= selectedMaxPrice === 5000 ? 'selected' : '' %>>Under &#8377;5,000</option>
@@ -48,18 +61,24 @@
       </div>
       <div class="col-md-2 d-flex gap-2">
         <button type="submit" class="btn btn-dark add-btn w-100">Find</button>
-        <% if (selectedCollegeSlug || selectedStayType || selectedMaxPrice || q) { %>
+        <% if (selectedCity || selectedCollegeSlug || selectedStayType || selectedMaxPrice || q) { %>
           <a href="/listings" class="btn btn-outline-secondary">Reset</a>
         <% } %>
       </div>
     </form>
 
-    <!-- One-Click Indore College Pills -->
+    <!-- City Quick Tabs -->
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <span class="small text-muted fw-semibold">Cities:</span>
+      <a href="/listings" class="college-pill <%= !selectedCity && !selectedCollegeSlug ? 'active' : '' %>">All Cities</a>
+      <% for (const c of cities) { %>
+        <a href="/listings?city=<%= encodeURIComponent(c) %>" class="college-pill <%= selectedCity === c && !selectedCollegeSlug ? 'active' : '' %>"><%= c %></a>
+      <% } %>
+    </div>
+
+    <!-- One-Click Campus Pills for Active City (defaults to Indore) -->
     <div class="college-pills">
-      <a href="/listings" class="college-pill <%= !selectedCollegeSlug ? 'active' : '' %>">
-        <i class="fa-solid fa-border-all"></i> All Stays
-      </a>
-      <% for (const col of colleges) { %>
+      <% for (const col of visibleColleges) { %>
         <a href="/listings?college=<%= col.slug %><%= selectedStayType ? '&stayType=' + encodeURIComponent(selectedStayType) : '' %><%= selectedMaxPrice ? '&maxPrice=' + selectedMaxPrice : '' %>"
            class="college-pill <%= selectedCollegeSlug === col.slug ? 'active' : '' %>">
           <i class="fa-solid fa-building-columns"></i> <%= col.shortName %>
@@ -107,8 +126,8 @@
     <div class="card-body p-3">
       <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
         <div>
-          <h6 class="mb-1 fw-bold"><i class="fa-solid fa-wand-magic-sparkles me-1 text-danger"></i> Ask Wanderlust AI</h6>
-          <small class="text-muted">Try: "PG near Medi-Caps under 7000" or "Boys hostel near DAVV with food"</small>
+          <h6 class="mb-1 fw-bold"><i class="fa-solid fa-wand-magic-sparkles me-1 text-danger"></i> Ask Smart Rental AI</h6>
+          <small class="text-muted">Try: "PG near Medi-Caps under 7000" or "Boys hostel near MANIT Bhopal"</small>
         </div>
         <form id="aiSearchForm" class="d-flex gap-2 flex-grow-1" style="max-width: 520px;">
           <input type="text" id="aiQueryInput" class="form-control form-control-sm" placeholder="Ask AI to recommend a room, PG, or hostel..." required />
@@ -127,6 +146,13 @@
       <div>
         <strong><i class="fa-solid fa-location-dot text-danger me-1"></i> Showing stays near <%= selectedCollege.name %></strong>
         <span class="text-muted ms-2 small">(<%= selectedCollege.area %>)</span>
+      </div>
+      <span class="badge text-bg-dark"><%= allListings.length %> found</span>
+    </div>
+  <% } else if (selectedCity) { %>
+    <div class="alert alert-light border d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <strong><i class="fa-solid fa-city text-danger me-1"></i> Showing stays in <%= selectedCity %></strong>
       </div>
       <span class="badge text-bg-dark"><%= allListings.length %> found</span>
     </div>
@@ -170,7 +196,7 @@
               <div class="card-body d-flex flex-column">
                 <h5 class="card-title fw-bold mb-1"><%= listing && listing.title ? listing.title : 'Untitled' %></h5>
                 <p class="text-muted small mb-2">
-                  <i class="fa-solid fa-location-dot me-1"></i><%= listing.location || 'Indore' %><%= listing.country ? ', ' + listing.country : '' %>
+                  <i class="fa-solid fa-location-dot me-1"></i><%= listing.location || 'India' %><%= listing.country ? ', ' + listing.country : '' %>
                   <% if (listing.nearbyCollege) { %>
                     <br><i class="fa-solid fa-graduation-cap me-1 text-danger"></i>Near <%= listing.nearbyCollege %>
                   <% } %>
@@ -279,7 +305,7 @@
           matchesEl.appendChild(a);
         });
       } catch (err) {
-        summaryEl.textContent = 'Network error while contacting Wanderlust AI.';
+        summaryEl.textContent = 'Network error while contacting AI service.';
       } finally {
         btn.disabled = false;
         btn.textContent = 'Ask AI';

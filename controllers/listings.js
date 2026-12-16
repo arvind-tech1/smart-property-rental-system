@@ -1,7 +1,8 @@
 const mongoose = require("mongoose");
 const Listing = require("../models/listing.js");
 const {
-  INDORE_COLLEGES,
+  COLLEGES,
+  CITIES,
   STAY_TYPES,
   GENDER_PREFERENCES,
   AMENITY_OPTIONS,
@@ -15,9 +16,11 @@ const DEFAULT_IMAGE = {
 };
 
 function normalizeListingFields(data) {
-  for (const field of ["category", "stayType", "nearbyCollege", "genderPreference"]) {
+  for (const field of ["category", "stayType", "nearbyCollege", "genderPreference", "contactPhone", "contactEmail"]) {
     if (!data[field] || !String(data[field]).trim()) {
       delete data[field];
+    } else {
+      data[field] = String(data[field]).trim();
     }
   }
   if (typeof data.amenities === "string") {
@@ -34,8 +37,9 @@ function normalizeListingFields(data) {
 }
 
 module.exports.index = async (req, res) => {
-  const { q, college, stayType, maxPrice } = req.query;
+  const { q, city, college, stayType, maxPrice } = req.query;
   const selectedCollege = findCollege(college);
+  const selectedCity = CITIES.includes(city) ? city : (selectedCollege ? selectedCollege.city : "");
   const selectedStayType = STAY_TYPES.includes(stayType) ? stayType : "";
   const parsedMaxPrice = maxPrice && Number(maxPrice) > 0 ? Number(maxPrice) : null;
 
@@ -61,6 +65,22 @@ module.exports.index = async (req, res) => {
   }
 
   let allListings = await Listing.find(mongoFilter).lean();
+
+  if (selectedCity && !selectedCollege) {
+    const cityColleges = COLLEGES.filter((c) => c.city === selectedCity);
+    const cityRegex = new RegExp(escapeRegex(selectedCity), "i");
+    allListings = allListings.filter((item) => {
+      const tagged = findCollege(item.nearbyCollege);
+      if (tagged && tagged.city === selectedCity) return true;
+      if (cityRegex.test(item.location || "") || cityRegex.test(item.title || "") || cityRegex.test(item.description || "")) {
+        return true;
+      }
+      return cityColleges.some((c) => {
+        const d = getListingDistanceKm(item, c);
+        return d != null && d <= 15;
+      });
+    });
+  }
 
   // Apply college-wise filtering (by tagged nearbyCollege, text match, or within 10km radius)
   if (selectedCollege) {
@@ -97,11 +117,16 @@ module.exports.index = async (req, res) => {
     });
   }
 
+  const visibleColleges = selectedCity ? COLLEGES.filter((c) => c.city === selectedCity) : COLLEGES.filter((c) => c.city === "Indore");
+
   res.render("listings/index.ejs", {
     allListings,
     q: q || "",
-    colleges: INDORE_COLLEGES,
+    cities: CITIES,
+    colleges: COLLEGES,
+    visibleColleges,
     stayTypes: STAY_TYPES,
+    selectedCity,
     selectedCollege,
     selectedCollegeSlug: selectedCollege ? selectedCollege.slug : "",
     selectedStayType,
@@ -111,7 +136,8 @@ module.exports.index = async (req, res) => {
 
 module.exports.renderNewForm = (req, res) => {
   res.render("listings/new.ejs", {
-    colleges: INDORE_COLLEGES,
+    cities: CITIES,
+    colleges: COLLEGES,
     stayTypes: STAY_TYPES,
     genderPreferences: GENDER_PREFERENCES,
     amenityOptions: AMENITY_OPTIONS,
@@ -181,7 +207,8 @@ module.exports.renderEditForm = async (req, res) => {
 
   res.render("listings/edit.ejs", {
     listing,
-    colleges: INDORE_COLLEGES,
+    cities: CITIES,
+    colleges: COLLEGES,
     stayTypes: STAY_TYPES,
     genderPreferences: GENDER_PREFERENCES,
     amenityOptions: AMENITY_OPTIONS,
@@ -194,7 +221,7 @@ module.exports.updateListing = async (req, res) => {
   delete raw.image;
 
   const unsetFields = {};
-  for (const field of ["category", "stayType", "nearbyCollege", "genderPreference"]) {
+  for (const field of ["category", "stayType", "nearbyCollege", "genderPreference", "contactPhone", "contactEmail"]) {
     if (!raw[field] || !String(raw[field]).trim()) {
       delete raw[field];
       unsetFields[field] = "";

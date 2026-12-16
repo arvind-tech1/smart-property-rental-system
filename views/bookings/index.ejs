@@ -1,0 +1,133 @@
+<% layout("layouts/boilerplate.ejs") %>
+
+<div class="container my-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h2 class="fw-bold mb-1">Bookings &amp; Visit Requests</h2>
+      <p class="text-muted mb-0">Manage your stay bookings, scheduled visits, and incoming tenant requests.</p>
+    </div>
+    <a href="/listings" class="btn btn-outline-dark">Explore Stays</a>
+  </div>
+
+  <!-- Incoming Requests for My Properties -->
+  <div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">
+        <i class="fa-solid fa-inbox text-danger me-2"></i>Incoming Requests for My Properties (<%= receivedBookings.length %>)
+      </h5>
+
+      <% if (receivedBookings.length === 0) { %>
+        <p class="text-muted mb-0">No incoming booking or visit requests for your listings yet.</p>
+      <% } else { %>
+        <div class="row g-3">
+          <% for (const b of receivedBookings) { %>
+            <div class="col-md-6">
+              <div class="border rounded-3 p-3 h-100 bg-light-subtle">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <span class="badge text-bg-dark mb-1"><%= b.requestType %></span>
+                    <h6 class="fw-bold mb-0">
+                      <% if (b.listing) { %>
+                        <a href="/listings/<%= b.listing._id %>" class="text-decoration-none text-dark"><%= b.listing.title %></a>
+                      <% } else { %>
+                        Listing removed
+                      <% } %>
+                    </h6>
+                  </div>
+                  <span class="badge <%= b.status === 'Approved' ? 'text-bg-success' : b.status === 'Declined' ? 'text-bg-danger' : b.status === 'Cancelled' ? 'text-bg-secondary' : 'text-bg-warning' %>">
+                    <%= b.status %>
+                  </span>
+                </div>
+
+                <p class="small mb-1"><strong>From:</strong> @<%= b.requester ? b.requester.username : 'Student' %></p>
+                <p class="small mb-1"><strong>Phone:</strong> <a href="tel:<%= b.phone %>"><%= b.phone %></a></p>
+                <p class="small mb-1"><strong>Move-in Date:</strong> <%= new Date(b.moveInDate).toLocaleDateString('en-IN') %> &bull; <%= b.durationMonths %> month(s)</p>
+                <% if (b.message) { %>
+                  <p class="small text-muted mb-2">"<%= b.message %>"</p>
+                <% } %>
+
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                  <% const cleanDigits = (b.phone || '').replace(/\D/g, ''); %>
+                  <% if (cleanDigits.length >= 10) { %>
+                    <a href="https://wa.me/<%= cleanDigits.length === 10 ? '91' + cleanDigits : cleanDigits %>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success">
+                      <i class="fa-brands fa-whatsapp me-1"></i>WhatsApp
+                    </a>
+                  <% } %>
+                  <% if (b.status === 'Pending') { %>
+                    <form method="POST" action="/bookings/<%= b._id %>/status?_method=PATCH">
+                      <input type="hidden" name="status" value="Approved">
+                      <button class="btn btn-sm btn-success">Approve</button>
+                    </form>
+                    <form method="POST" action="/bookings/<%= b._id %>/status?_method=PATCH">
+                      <input type="hidden" name="status" value="Declined">
+                      <button class="btn btn-sm btn-outline-danger">Decline</button>
+                    </form>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Sent Requests -->
+  <div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">
+        <i class="fa-solid fa-paper-plane text-danger me-2"></i>My Sent Requests (<%= sentBookings.length %>)
+      </h5>
+
+      <% if (sentBookings.length === 0) { %>
+        <p class="text-muted mb-0">You haven't requested any bookings or visits yet. Browse stays to send a request!</p>
+      <% } else { %>
+        <div class="row g-3">
+          <% for (const b of sentBookings) { %>
+            <div class="col-md-6">
+              <div class="border rounded-3 p-3 h-100">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <span class="badge text-bg-dark mb-1"><%= b.requestType %></span>
+                    <h6 class="fw-bold mb-0">
+                      <% if (b.listing) { %>
+                        <a href="/listings/<%= b.listing._id %>" class="text-decoration-none text-dark"><%= b.listing.title %></a>
+                      <% } else { %>
+                        Listing removed
+                      <% } %>
+                    </h6>
+                  </div>
+                  <span class="badge <%= b.status === 'Approved' ? 'text-bg-success' : b.status === 'Declined' ? 'text-bg-danger' : b.status === 'Cancelled' ? 'text-bg-secondary' : 'text-bg-warning' %>">
+                    <%= b.status %>
+                  </span>
+                </div>
+
+                <% if (b.listing) { %>
+                  <p class="small text-muted mb-1"><i class="fa-solid fa-location-dot me-1"></i><%= b.listing.location %></p>
+                <% } %>
+                <p class="small mb-1"><strong>Move-in Date:</strong> <%= new Date(b.moveInDate).toLocaleDateString('en-IN') %> &bull; <%= b.durationMonths %> month(s)</p>
+                <% if (b.message) { %>
+                  <p class="small text-muted mb-2">"<%= b.message %>"</p>
+                <% } %>
+
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                  <% if (b.listing && b.listing.contactPhone) { %>
+                    <a href="tel:<%= b.listing.contactPhone %>" class="btn btn-sm btn-outline-dark">
+                      <i class="fa-solid fa-phone me-1"></i>Call Owner
+                    </a>
+                  <% } %>
+                  <% if (b.status === 'Pending') { %>
+                    <form method="POST" action="/bookings/<%= b._id %>/status?_method=PATCH">
+                      <input type="hidden" name="status" value="Cancelled">
+                      <button class="btn btn-sm btn-outline-secondary">Cancel Request</button>
+                    </form>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
