@@ -97,6 +97,10 @@ app.get("/", (req, res) => {
   res.redirect("/listings");
 });
 
+app.get("/favicon.ico", (req, res) => {
+  res.status(204).end();
+});
+
 app.get("/health", (req, res) => {
   const dbReady = mongoose.connection.readyState === 1;
   res.status(dbReady ? 200 : 503).json({ status: dbReady ? "ok" : "degraded" });
@@ -130,11 +134,13 @@ app.use((req, res, next) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error("Unhandled route error:", err);
   if (res.headersSent) {
     return next(err);
   }
   const { statusCode = 500, message = "Something went wrong!" } = err;
+  if (statusCode >= 500) {
+    console.error("Unhandled server error:", err);
+  }
   if (req.originalUrl.startsWith("/api/")) {
     return res.status(statusCode).json({ error: message });
   }

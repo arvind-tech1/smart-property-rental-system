@@ -1,6 +1,6 @@
 const Listing = require("../models/listing.js");
 
-const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 async function callGemini(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
