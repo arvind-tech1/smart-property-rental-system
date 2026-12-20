@@ -1,14 +1,32 @@
-<footer>
-    <div class="f-info">
-        <div class="fav-info-socials">
-            <i class="fa-brands fa-square-facebook"></i>
-            <i class="fa-brands fa-square-instagram"></i>
-            <i class="fa-brands fa-square-linkedin"></i>
+<footer class="site-footer mt-5">
+  <div class="container py-4">
+    <div class="row gy-3 align-items-center">
+      <div class="col-md-4 text-center text-md-start">
+        <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2 mb-1">
+          <i class="fa-solid fa-compass text-danger fs-5"></i>
+          <span class="fw-bold">Smart Property Rental System</span>
         </div>
-        <div class="f-info-brand"> &copy; Smart Property Rental System</div>
-        <div class="f-info-links">
-            <a href="/privacy"> privacy</a>
-            <a href="/terms">Terms </a>
-        </div> 
+        <small class="text-muted">Verified Rooms, PGs &amp; Hostels near top college campuses.</small>
       </div>
+
+      <div class="col-md-4 text-center">
+        <div class="d-flex flex-wrap justify-content-center gap-3 small">
+          <a href="/listings?city=Indore" class="footer-link">Indore</a>
+          <a href="/listings?city=Bhopal" class="footer-link">Bhopal</a>
+          <a href="/listings?city=Ujjain" class="footer-link">Ujjain</a>
+          <a href="/listings?city=Pune" class="footer-link">Pune</a>
+          <a href="/listings?city=Delhi%20NCR" class="footer-link">Delhi NCR</a>
+        </div>
+      </div>
+
+      <div class="col-md-4 text-center text-md-end">
+        <div class="d-flex justify-content-center justify-content-md-end gap-3 small mb-1">
+          <a href="/listings/new" class="footer-link">List Property</a>
+          <a href="/privacy" class="footer-link">Privacy</a>
+          <a href="/terms" class="footer-link">Terms</a>
+        </div>
+        <small class="text-muted">&copy; <%= new Date().getFullYear() %> Smart Property Rental System</small>
+      </div>
+    </div>
+  </div>
 </footer>

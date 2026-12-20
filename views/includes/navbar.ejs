@@ -1,34 +1,37 @@
-<nav class="navbar navbar-expand-lg bg-body-light border-bottom sticky-top">
-  <div class="container-fluid">
+<nav class="navbar navbar-expand-lg border-bottom sticky-top">
+  <div class="container-fluid px-3 px-lg-4">
     <a class="navbar-brand d-flex align-items-center gap-2" href="/listings">
       <i class="fa-solid fa-compass"></i>
       <span class="navbar-brand-text">Smart Property Rental</span>
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup" >
+    <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup" aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
-      <div class="navbar-nav">
+      <div class="navbar-nav me-lg-2">
         <a class="nav-link" href="/listings">Explore Stays</a>
       </div>
 
       <!-- Centered search form -->
       <form class="d-flex mx-auto navbar-search-form" method="GET" action="/listings">
-        <input class="form-control me-2 navbar-search" type="search" name="q" placeholder="Search room, PG, college (e.g. Medi-Caps) or area" aria-label="Search" value="<%= typeof q !== 'undefined' ? q : '' %>">
+        <input class="form-control me-2 navbar-search" type="search" name="q" placeholder="Search room, PG, college (e.g. Medi-Caps) or city" aria-label="Search" value="<%= typeof q !== 'undefined' ? q : '' %>">
         <button class="btn btn-outline-secondary" type="submit">Search</button>
       </form>
 
-      <div class="navbar-nav ms-auto">
-        <a class="nav-link" href="/listings/new">List Your Property</a>
+      <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2 mt-2 mt-lg-0">
+        <a class="nav-link" href="/listings/new"><i class="fa-solid fa-plus-circle text-danger me-1"></i>List Property</a>
         <% const _user = typeof currentUser !== 'undefined' ? currentUser : null; %>
-        <% if(!_user){ %>
-        <a class="nav-link " href="/signup"><b>Sign-up</b></a>
-        <a class="nav-link" href="/login"><b>Log in</b></a>
-         <% } else { %>
-        <a class="nav-link" href="/bookings">My Bookings</a>
-        <a class="nav-link" href="/logout"><b>Log out</b></a>
-      <% } %>
-
+        <% if (!_user) { %>
+          <a class="nav-link fw-semibold" href="/login">Log in</a>
+          <a class="btn btn-dark add-btn btn-sm px-3 py-2 rounded-pill text-white fw-semibold" href="/signup">Sign up</a>
+        <% } else { %>
+          <a class="nav-link" href="/my-listings">My Properties</a>
+          <a class="nav-link" href="/bookings">My Bookings</a>
+          <span class="nav-user-pill d-none d-lg-inline-flex align-items-center gap-1">
+            <i class="fa-regular fa-circle-user"></i>@<%= _user.username %>
+          </span>
+          <a class="nav-link fw-semibold text-danger" href="/logout">Log out</a>
+        <% } %>
       </div>
     </div>
   </div>

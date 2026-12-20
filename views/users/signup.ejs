@@ -1,24 +1,132 @@
 <% layout("layouts/boilerplate.ejs") %>
-<div class="row mt-3">
-  <div class="col-6 offset-3">
-    <h3>Sign Up on Wanderlust</h3>
-    <form action="/signup" method="POST" class="needs-validation" novalidate>
-      <div class="mb-3 mt-3">
-        <label for="username" class="form-label">Username</label>
-        <input type="text" class="form-control" id="username" placeholder="Enter username" name="username" required>
-        <div class="invalid-feedback">Please enter a username.</div>
+
+<div class="auth-wrapper py-4 py-md-5">
+  <div class="auth-card row g-0 overflow-hidden mx-auto">
+    <!-- Left Brand / Benefits Panel -->
+    <div class="col-lg-5 auth-brand-panel d-flex flex-column justify-content-between p-4 p-md-5 text-white">
+      <div>
+        <div class="auth-pill mb-3">
+          <i class="fa-solid fa-sparkles me-1"></i> Join Free in 30 Seconds
+        </div>
+        <h2 class="fw-bold mb-2">Start Your Stay Search or List Your Property</h2>
+        <p class="opacity-75 mb-4">
+          One account for students relocating to a new city and property owners offering verified Rooms, PGs &amp; Hostels.
+        </p>
+
+        <div class="auth-feature-list d-none d-lg-grid gap-3">
+          <div class="auth-feature-item">
+            <i class="fa-solid fa-bed"></i>
+            <div>
+              <div class="fw-semibold">For Students &amp; Newcomers</div>
+              <small class="opacity-75">Compare stays by campus distance, food/WiFi amenities, and book visits online</small>
+            </div>
+          </div>
+          <div class="auth-feature-item">
+            <i class="fa-solid fa-house-user"></i>
+            <div>
+              <div class="fw-semibold">For Property Owners</div>
+              <small class="opacity-75">List rooms in minutes, generate descriptions with AI, and approve requests fast</small>
+            </div>
+          </div>
+          <div class="auth-feature-item">
+            <i class="fa-solid fa-lock"></i>
+            <div>
+              <div class="fw-semibold">Safe &amp; Transparent</div>
+              <small class="opacity-75">Direct contact &amp; clear monthly pricing with optional GST breakdown</small>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="mb-3 mt-3">
-        <label for="email" class="form-label">Email</label>
-        <input type="email" class="form-control" id="email" placeholder="Enter email" name="email" required>
-        <div class="invalid-feedback">Please enter a valid email.</div>
+
+      <div class="small opacity-75 pt-3 d-none d-lg-block">
+        Indore &bull; Bhopal &bull; Ujjain &bull; Pune &bull; Delhi NCR
       </div>
+    </div>
+
+    <!-- Right Sign Up Form Panel -->
+    <div class="col-lg-7 bg-white p-4 p-md-5 d-flex flex-column justify-content-center">
       <div class="mb-3">
-        <label for="pwd" class="form-label">Password</label>
-        <input type="password" class="form-control" id="pwd" placeholder="Enter password" name="password" required minlength="6">
-        <div class="invalid-feedback">Please enter a password (at least 6 characters).</div>
+        <span class="text-danger fw-bold small text-uppercase">Create Account</span>
+        <h3 class="fw-bold mt-1 mb-1">Sign up for Smart Property Rental</h3>
+        <p class="text-muted small mb-0">Choose your account type and fill in your details below.</p>
       </div>
-      <button type="submit" class="btn btn-dark">Sign Up</button>
-    </form>
+
+      <form action="/signup" method="POST" class="needs-validation" novalidate>
+        <!-- Role Selector -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold small d-block">I am joining as</label>
+          <div class="row g-2">
+            <div class="col-6">
+              <input type="radio" class="btn-check" name="role" id="roleStudent" value="student" checked>
+              <label class="btn role-select-card w-100 text-start p-2 p-sm-3" for="roleStudent">
+                <i class="fa-solid fa-graduation-cap text-danger mb-1 d-block"></i>
+                <div class="fw-bold small">Student / Tenant</div>
+                <div class="text-muted" style="font-size: 0.72rem;">Find rooms, PGs &amp; hostels</div>
+              </label>
+            </div>
+            <div class="col-6">
+              <input type="radio" class="btn-check" name="role" id="roleOwner" value="owner">
+              <label class="btn role-select-card w-100 text-start p-2 p-sm-3" for="roleOwner">
+                <i class="fa-solid fa-building-user text-danger mb-1 d-block"></i>
+                <div class="fw-bold small">Property Owner</div>
+                <div class="text-muted" style="font-size: 0.72rem;">List &amp; manage properties</div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-sm-6 mb-2">
+            <label for="username" class="form-label fw-semibold small">Username</label>
+            <div class="input-group auth-input-group">
+              <span class="input-group-text"><i class="fa-regular fa-user"></i></span>
+              <input type="text" class="form-control" id="username" placeholder="Choose a username" name="username" autocomplete="username" required minlength="3">
+              <div class="invalid-feedback">Username must be at least 3 characters.</div>
+            </div>
+          </div>
+
+          <div class="col-sm-6 mb-2">
+            <label for="phone" class="form-label fw-semibold small">Phone / WhatsApp <span class="text-muted fw-normal">(Optional)</span></label>
+            <div class="input-group auth-input-group">
+              <span class="input-group-text"><i class="fa-solid fa-phone"></i></span>
+              <input type="tel" class="form-control" id="phone" placeholder="e.g., 9876543210" name="phone" autocomplete="tel">
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label for="email" class="form-label fw-semibold small">Email Address</label>
+          <div class="input-group auth-input-group">
+            <span class="input-group-text"><i class="fa-regular fa-envelope"></i></span>
+            <input type="email" class="form-control" id="email" placeholder="you@example.com" name="email" autocomplete="email" required>
+            <div class="invalid-feedback">Please enter a valid email address.</div>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="pwd" class="form-label fw-semibold small">Password</label>
+          <div class="input-group auth-input-group">
+            <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+            <input type="password" class="form-control" id="pwd" placeholder="At least 6 characters" name="password" autocomplete="new-password" required minlength="6">
+            <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="pwd" aria-label="Toggle password visibility">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+            <div class="invalid-feedback">Password must be at least 6 characters.</div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-dark add-btn w-100 py-2 fw-semibold rounded-3">
+          Create Account <i class="fa-solid fa-check ms-1"></i>
+        </button>
+      </form>
+
+      <div class="auth-divider my-3"><span>Already registered?</span></div>
+
+      <div class="text-center">
+        <a href="/login" class="btn btn-outline-dark w-100 py-2 rounded-3 fw-semibold">
+          Log In Instead
+        </a>
+      </div>
+    </div>
   </div>
 </div>

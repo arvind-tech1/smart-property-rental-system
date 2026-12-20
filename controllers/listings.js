@@ -141,7 +141,30 @@ module.exports.renderNewForm = (req, res) => {
     stayTypes: STAY_TYPES,
     genderPreferences: GENDER_PREFERENCES,
     amenityOptions: AMENITY_OPTIONS,
+    ownerDefaults: {
+      phone: req.user?.phone || "",
+      email: req.user?.email || "",
+    },
   });
+};
+
+module.exports.myListings = async (req, res) => {
+  const Booking = require("../models/booking.js");
+  const myListings = await Listing.find({ owner: req.user._id }).sort({ _id: -1 }).lean();
+  const listingIds = myListings.map((l) => l._id);
+  const bookings = listingIds.length
+    ? await Booking.find({ listing: { $in: listingIds } }).select("listing status").lean()
+    : [];
+
+  const countsByListing = {};
+  for (const b of bookings) {
+    const key = String(b.listing);
+    if (!countsByListing[key]) countsByListing[key] = { pending: 0, total: 0 };
+    countsByListing[key].total += 1;
+    if (b.status === "Pending") countsByListing[key].pending += 1;
+  }
+
+  res.render("listings/my.ejs", { myListings, countsByListing });
 };
 
 module.exports.createListing = async (req, res) => {

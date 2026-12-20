@@ -11,16 +11,26 @@ module.exports.renderLoginForm = (req, res) => {
 
 module.exports.registerUser = async (req, res, next) => {
   try {
-    const { username, email, password } = req.body;
+    const { username, email, password, role, phone } = req.body;
 
-    const newuser = new User({ username, email });
+    const newuser = new User({
+      username: username ? username.trim() : "",
+      email: email ? email.trim() : "",
+      role: role === "owner" ? "owner" : "student",
+      ...(phone && phone.trim() ? { phone: phone.trim() } : {}),
+    });
     const registeredUser = await User.register(newuser, password);
     req.login(registeredUser, (err) => {
       if (err) {
-      return next(err);
+        return next(err);
       }
-      req.flash("success", "Welcome to Wanderlust!");
-      res.redirect("/listings");
+      req.flash(
+        "success",
+        registeredUser.role === "owner"
+          ? "Welcome to Smart Property Rental System! You can now list and manage your properties."
+          : "Welcome to Smart Property Rental System! Start exploring rooms, PGs & hostels near your campus."
+      );
+      res.redirect(registeredUser.role === "owner" ? "/listings/new" : "/listings");
     });
 
   } catch (err) {
@@ -43,8 +53,8 @@ module.exports.registerUser = async (req, res, next) => {
   }
 };
 
-module.exports.loginUser = async(req, res) => {
-  req.flash("success", "Welcome back to Wonderlust!");
+module.exports.loginUser = async (req, res) => {
+  req.flash("success", `Welcome back, @${req.user.username}!`);
   res.redirect(res.locals.returnTo || "/listings");
 };
 

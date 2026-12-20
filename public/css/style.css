@@ -259,6 +259,157 @@ body {
     color: #222222 !important;
     font-weight: 500;
 }
+.nav-link:hover {
+    color: #fe424d !important;
+}
+.nav-user-pill {
+    background-color: #f1f5f9;
+    color: #334155;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+}
+
+/* Official Auth Pages (Login & Sign Up) */
+.auth-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 14rem);
+}
+.auth-card {
+    max-width: 960px;
+    width: 100%;
+    border-radius: 1.25rem;
+    border: 1px solid #e6ebf2;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+    background: #ffffff;
+}
+.auth-brand-panel {
+    background: linear-gradient(145deg, #fe424d 0%, #d92d3a 55%, #1e293b 100%);
+}
+.auth-pill {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    padding: 0.28rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+.auth-feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+}
+.auth-feature-item i {
+    font-size: 1.1rem;
+    margin-top: 0.2rem;
+}
+.auth-input-group .input-group-text {
+    background-color: #f8fafc;
+    border-color: #dce3ec;
+    color: #64748b;
+}
+.auth-input-group .form-control {
+    border-color: #dce3ec;
+}
+.auth-input-group .form-control:focus {
+    border-color: #fe424d;
+    box-shadow: none;
+}
+.auth-input-group .toggle-password-btn {
+    border-color: #dce3ec;
+    color: #64748b;
+}
+.auth-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 0.8rem;
+}
+.auth-divider::before,
+.auth-divider::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid #e2e8f0;
+}
+.auth-divider span {
+    padding: 0 0.75rem;
+}
+.role-select-card {
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 0.75rem !important;
+    background: #ffffff;
+    transition: all 0.2s ease;
+}
+.btn-check:checked + .role-select-card {
+    border-color: #fe424d !important;
+    background: #fff5f5;
+    box-shadow: 0 4px 12px rgba(254, 66, 77, 0.12);
+}
+
+/* Student Trust Strip & AI Prompt Chips */
+.trust-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    font-size: 0.82rem;
+    color: #475569;
+    font-weight: 600;
+}
+.trust-strip span i {
+    color: #fe424d;
+    margin-right: 0.35rem;
+}
+.ai-chip-btn {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 999px;
+    padding: 0.22rem 0.7rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.ai-chip-btn:hover {
+    background: #fe424d;
+    border-color: #fe424d;
+    color: #ffffff;
+}
+
+/* Footer */
+.site-footer {
+    background-color: #ffffff;
+    border-top: 1px solid #e6ebf2;
+}
+.footer-link {
+    text-decoration: none;
+    color: #475569;
+    font-weight: 500;
+}
+.footer-link:hover {
+    color: #fe424d;
+    text-decoration: underline;
+}
+
+@media (max-width: 576px) {
+    .hero-finder {
+        padding: 1.15rem;
+    }
+    .hero-finder h2 {
+        font-size: 1.35rem;
+    }
+    .auth-card {
+        border-radius: 1rem;
+    }
+}
 
 /* Hero College Finder */
 .hero-finder {

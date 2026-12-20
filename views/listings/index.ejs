@@ -8,9 +8,15 @@
       <span>Student &amp; Newcomer Stay Finder</span>
     </div>
     <h2 class="fw-bold mb-1">Find Rooms, PGs &amp; Hostels Near Your College</h2>
-    <p class="text-muted mb-3">
+    <p class="text-muted mb-2">
       Moving to a new city? Filter by city, campus, stay type, and monthly budget—or contact owners and send booking requests directly.
     </p>
+    <div class="trust-strip mb-3">
+      <span><i class="fa-solid fa-circle-check"></i>Zero Brokerage</span>
+      <span><i class="fa-solid fa-route"></i>Sorted by Campus Distance</span>
+      <span><i class="fa-brands fa-whatsapp"></i>Direct Call &amp; WhatsApp</span>
+      <span><i class="fa-solid fa-calendar-check"></i>Instant Visit Requests</span>
+    </div>
 
     <form method="GET" action="/listings" class="row g-2 align-items-end mb-3">
       <% if (q) { %>
@@ -133,6 +139,12 @@
           <input type="text" id="aiQueryInput" class="form-control form-control-sm" placeholder="Ask AI to recommend a room, PG, or hostel..." required />
           <button type="submit" id="aiQueryBtn" class="btn btn-dark btn-sm text-nowrap">Ask AI</button>
         </form>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <button type="button" class="ai-chip-btn" data-ai-prompt="PG near Medi-Caps under 7000">PG near Medi-Caps &lt; ₹7,000</button>
+        <button type="button" class="ai-chip-btn" data-ai-prompt="Girls hostel near COEP Pune">Girls Hostel near COEP Pune</button>
+        <button type="button" class="ai-chip-btn" data-ai-prompt="Boys PG near MANIT Bhopal with food">Boys PG near MANIT Bhopal</button>
+        <button type="button" class="ai-chip-btn" data-ai-prompt="Room near DAVV Indore">Room near DAVV Indore</button>
       </div>
       <div id="aiResultBox" class="mt-3 d-none">
         <p id="aiResultSummary" class="mb-2 small fw-semibold"></p>
@@ -311,5 +323,37 @@
         btn.textContent = 'Ask AI';
       }
     });
+  }
+
+  // One-tap AI prompt chips
+  document.querySelectorAll('.ai-chip-btn').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const input = document.getElementById('aiQueryInput');
+      if (input && aiSearchForm) {
+        input.value = chip.getAttribute('data-ai-prompt');
+        aiSearchForm.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    });
+  });
+
+  // Live City -> College cascading filter in dropdown
+  const citySelectEl = document.getElementById('citySelect');
+  const collegeSelectEl = document.getElementById('collegeSelect');
+  if (citySelectEl && collegeSelectEl) {
+    const filterCollegeGroups = () => {
+      const chosenCity = citySelectEl.value;
+      const groups = collegeSelectEl.querySelectorAll('optgroup');
+      groups.forEach(group => {
+        const show = !chosenCity || group.label === chosenCity;
+        group.hidden = !show;
+        group.disabled = !show;
+      });
+      const selectedOpt = collegeSelectEl.options[collegeSelectEl.selectedIndex];
+      if (selectedOpt && selectedOpt.parentElement.tagName === 'OPTGROUP' && selectedOpt.parentElement.hidden) {
+        collegeSelectEl.value = '';
+      }
+    };
+    citySelectEl.addEventListener('change', filterCollegeGroups);
+    filterCollegeGroups();
   }
 </script>

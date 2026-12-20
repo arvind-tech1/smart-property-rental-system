@@ -7,7 +7,16 @@ const UserSchema = new Schema({
         type: String,
         required: true,
         unique: true
-    } 
+    },
+    role: {
+        type: String,
+        enum: ['student', 'owner'],
+        default: 'student'
+    },
+    phone: {
+        type: String,
+        trim: true
+    }
 });
 
 UserSchema.plugin(passportLocalMongoose); // Adds username, hash and salt fields
