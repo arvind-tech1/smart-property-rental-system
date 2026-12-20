@@ -179,7 +179,7 @@
       <a href="/listings/new" class="btn btn-outline-dark">List a Room / PG</a>
     </div>
   <% } else { %>
-    <div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-4" id="listingsContainer">
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" id="listingsContainer">
       <% for (let listing of allListings) { %>
         <div class="col listing-item" data-category="<%= listing.category || '' %>">
           <a href="/listings/<%= listing._id %>" class="text-decoration-none text-dark d-block h-100">
