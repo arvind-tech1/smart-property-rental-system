@@ -409,6 +409,72 @@ body {
     display: none;
 }
 
+/* Dashboard Heroes, Stat Tiles & Favourite Heart */
+.dashboard-hero {
+    border-radius: 1.25rem;
+    padding: 1.75rem;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+.student-hero {
+    background: linear-gradient(135deg, #fff5f5 0%, #ffffff 55%, #eef6ff 100%);
+    border: 1px solid #f1e4e6;
+}
+.owner-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #334155 100%);
+    border: 1px solid #1e293b;
+}
+.stat-tile {
+    background: #ffffff;
+    border: 1px solid #e6ebf2;
+    border-radius: 0.9rem;
+    padding: 0.85rem 1rem;
+    text-align: center;
+}
+.owner-stat-tile {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0.9rem;
+    padding: 0.85rem 1rem;
+    text-align: center;
+}
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+.stat-label {
+    font-size: 0.78rem;
+    color: #64748b;
+    font-weight: 600;
+}
+.fav-toggle-form {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    z-index: 2;
+}
+.fav-heart-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.92);
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+.fav-heart-btn:hover {
+    transform: scale(1.08);
+    color: #fe424d;
+}
+.fav-heart-btn.active {
+    color: #fe424d;
+}
+
 @media (max-width: 576px) {
     .hero-finder {
         padding: 1.15rem;

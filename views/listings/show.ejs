@@ -28,12 +28,20 @@
           <% } %>
         </p>
       </div>
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
         <% if (listing.stayType) { %>
           <span class="badge rounded-pill text-bg-dark px-3 py-2"><%= listing.stayType %></span>
         <% } %>
         <% if (listing.genderPreference) { %>
           <span class="badge rounded-pill text-bg-secondary px-3 py-2"><%= listing.genderPreference %></span>
+        <% } %>
+        <% if (currentUser && currentUser.role === 'student') { %>
+          <form method="POST" action="/student/favourites/<%= listing._id %>">
+            <button type="submit" class="btn btn-sm <%= typeof isFavourited !== 'undefined' && isFavourited ? 'btn-danger' : 'btn-outline-danger' %> rounded-pill px-3">
+              <i class="<%= typeof isFavourited !== 'undefined' && isFavourited ? 'fa-solid' : 'fa-regular' %> fa-heart me-1"></i>
+              <%= typeof isFavourited !== 'undefined' && isFavourited ? 'Saved' : 'Save Favourite' %>
+            </button>
+          </form>
         <% } %>
       </div>
     </div>
@@ -68,7 +76,7 @@
             <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE">
               <button class="btn btn-outline-dark px-4">Delete</button>
             </form>
-            <a href="/bookings" class="btn btn-outline-primary ms-auto">Manage Requests</a>
+            <a href="/owner/dashboard#requests" class="btn btn-outline-primary ms-auto">Manage Requests</a>
           </div>
         <% } %>
       </div>
@@ -109,10 +117,13 @@
         <div class="bg-white p-4 rounded-4 border shadow-sm h-100">
           <h5 class="fw-bold mb-2"><i class="fa-solid fa-calendar-check text-danger me-2"></i>Book Stay or Schedule Visit</h5>
           <% if (isOwnerUser) { %>
-            <p class="text-muted small mb-3">You own this listing. View and approve incoming student requests in your bookings dashboard.</p>
-            <a href="/bookings" class="btn btn-dark add-btn">View Incoming Requests</a>
+            <p class="text-muted small mb-3">You own this listing. View and approve incoming student requests in your Owner Dashboard.</p>
+            <a href="/owner/dashboard#requests" class="btn btn-dark add-btn">Open Owner Dashboard</a>
+          <% } else if (currentUser && currentUser.role === 'owner') { %>
+            <p class="text-muted small mb-3">You are signed in with a <strong>Property Owner</strong> account. Only Student accounts can send booking requests.</p>
+            <a href="/owner/dashboard" class="btn btn-outline-dark">Go to Owner Dashboard</a>
           <% } else if (!currentUser) { %>
-            <p class="text-muted small mb-3">Sign in to send a move-in booking or property visit request to the owner.</p>
+            <p class="text-muted small mb-3">Sign in with a Student account to send a move-in booking or property visit request.</p>
             <a href="/login" class="btn btn-dark add-btn">Log in to Request Booking</a>
           <% } else if (!listing.owner) { %>
             <p class="text-muted small mb-0">This sample listing does not have an assigned owner account.</p>
@@ -139,7 +150,7 @@
                 </div>
                 <div class="col-sm-6">
                   <label class="form-label small fw-semibold mb-1">Your Phone / WhatsApp</label>
-                  <input type="tel" name="booking[phone]" placeholder="e.g., 9876543210" class="form-control form-control-sm" required>
+                  <input type="tel" name="booking[phone]" value="<%= currentUser.phone || '' %>" placeholder="e.g., 9876543210" class="form-control form-control-sm" required>
                   <div class="invalid-feedback">Enter your contact number.</div>
                 </div>
               </div>

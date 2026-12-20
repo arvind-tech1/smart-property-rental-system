@@ -76,9 +76,13 @@ const listingSchema = new Schema({
 });
 listingSchema.post("findOneAndDelete", async function (doc) {
   if (doc) {
-    await Review.deleteMany({_id: { $in: doc.reviews } });
+    await Review.deleteMany({ _id: { $in: doc.reviews } });
     const Booking = require("./booking.js");
-    await Booking.deleteMany({ listing: doc._id });
+    const Favourite = require("./favourite.js");
+    await Promise.all([
+      Booking.deleteMany({ listing: doc._id }),
+      Favourite.deleteMany({ property: doc._id }),
+    ]);
   }
 });
 

@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Listing = require("../models/listing.js");
 const Booking = require("../models/booking.js");
+const { getDashboardPath } = require("../middleware.js");
 
 module.exports.createBooking = async (req, res) => {
   const { id } = req.params;
@@ -34,67 +35,56 @@ module.exports.createBooking = async (req, res) => {
   });
 
   await booking.save();
-  req.flash("success", "Your request was sent to the owner! Track it under My Bookings.");
+  req.flash("success", "Your request was sent to the owner! Track its status in your Student Dashboard.");
   res.redirect(`/listings/${id}`);
 };
 
 module.exports.listBookings = async (req, res) => {
-  const userId = req.user._id;
-
-  const [sentBookings, receivedBookings] = await Promise.all([
-    Booking.find({ requester: userId })
-      .populate("listing", "title location price stayType nearbyCollege contactPhone contactEmail")
-      .populate("owner", "username email")
-      .sort({ createdAt: -1 }),
-    Booking.find({ owner: userId })
-      .populate("listing", "title location price stayType nearbyCollege")
-      .populate("requester", "username email")
-      .sort({ createdAt: -1 }),
-  ]);
-
-  res.render("bookings/index.ejs", { sentBookings, receivedBookings });
+  const target = req.user.role === "owner" ? "/owner/dashboard#requests" : "/student/dashboard#bookings";
+  return res.redirect(target);
 };
 
 module.exports.updateBookingStatus = async (req, res) => {
   const { bookingId } = req.params;
   const { status } = req.body;
+  const fallbackRedirect = getDashboardPath(req.user);
 
   if (!mongoose.isValidObjectId(bookingId)) {
     req.flash("error", "Booking request not found!");
-    return res.redirect("/bookings");
+    return res.redirect(fallbackRedirect);
   }
 
   const booking = await Booking.findById(bookingId);
   if (!booking) {
     req.flash("error", "Booking request not found!");
-    return res.redirect("/bookings");
+    return res.redirect(fallbackRedirect);
   }
 
-  const isOwner = booking.owner.equals(req.user._id);
-  const isRequester = booking.requester.equals(req.user._id);
+  const isOwner = req.user.role === "owner" && booking.owner.equals(req.user._id);
+  const isRequester = req.user.role === "student" && booking.requester.equals(req.user._id);
 
   if (["Approved", "Declined"].includes(status)) {
     if (!isOwner) {
-      req.flash("error", "Only the property owner can approve or decline requests.");
-      return res.redirect("/bookings");
+      req.flash("error", "Only the authorized property owner can approve or reject this request.");
+      return res.redirect(fallbackRedirect);
     }
     booking.status = status;
   } else if (status === "Cancelled") {
     if (!isRequester) {
-      req.flash("error", "Only the requester can cancel this request.");
-      return res.redirect("/bookings");
+      req.flash("error", "Only the student who sent this request can cancel it.");
+      return res.redirect(fallbackRedirect);
     }
     if (booking.status !== "Pending") {
       req.flash("error", "Only pending requests can be cancelled.");
-      return res.redirect("/bookings");
+      return res.redirect("/student/dashboard#bookings");
     }
     booking.status = "Cancelled";
   } else {
     req.flash("error", "Invalid booking status update.");
-    return res.redirect("/bookings");
+    return res.redirect(fallbackRedirect);
   }
 
   await booking.save();
   req.flash("success", `Booking request marked as ${booking.status}.`);
-  res.redirect("/bookings");
+  return res.redirect(req.user.role === "owner" ? "/owner/dashboard#requests" : "/student/dashboard#bookings");
 };

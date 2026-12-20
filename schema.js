@@ -49,3 +49,27 @@ module.exports.bookingSchema = Joi.object({
     }).required(),
 });
 
+module.exports.signupSchema = Joi.object({
+    role: Joi.string().valid('student', 'owner').required(),
+    fullName: Joi.string().trim().min(2).max(80).required(),
+    username: Joi.string().trim().min(3).max(40).required(),
+    email: Joi.string().trim().email({ tlds: { allow: false } }).required(),
+    phone: Joi.string().trim().min(7).max(20).required(),
+    password: Joi.string().min(6).max(128).required(),
+    city: Joi.string().trim().min(2).max(60).required(),
+    collegeName: Joi.string().trim().max(120).allow('', null).optional()
+});
+
+module.exports.studentProfileSchema = Joi.object({
+    fullName: Joi.string().trim().min(2).max(80).required(),
+    phone: Joi.string().trim().min(7).max(20).required(),
+    city: Joi.string().trim().min(2).max(60).required(),
+    collegeName: Joi.string().trim().max(120).allow('', null).optional()
+});
+
+module.exports.ownerProfileSchema = Joi.object({
+    fullName: Joi.string().trim().min(2).max(80).required(),
+    phone: Joi.string().trim().min(7).max(20).required(),
+    city: Joi.string().trim().min(2).max(60).required()
+});
+

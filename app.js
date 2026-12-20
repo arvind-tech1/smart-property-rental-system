@@ -24,6 +24,7 @@ const User = require("./models/user.js");
 const userRouter = require("./routes/user.js");
 const aiRouter = require("./routes/ai.js");
 const bookingRouter = require("./routes/booking.js");
+const dashboardRouter = require("./routes/dashboard.js");
 
 if (!dbUrl) {
   console.error("Missing ATLASDB_URL environment variable");
@@ -83,7 +84,24 @@ app.use(session(sessionOptions));
 app.use(flash());
 app.use(passport.initialize());
 app.use(passport.session());
-passport.use(new LocalStrategy(User.authenticate()));
+passport.use(
+  new LocalStrategy(async (username, password, done) => {
+    try {
+      const cleanUsername = username ? String(username).trim() : "";
+      const user = await User.findOne({ username: cleanUsername });
+      if (!user) {
+        return done(null, false, { message: "Invalid username or password." });
+      }
+      const isValid = await user.verifyPassword(password);
+      if (!isValid) {
+        return done(null, false, { message: "Invalid username or password." });
+      }
+      return done(null, user);
+    } catch (err) {
+      return done(err);
+    }
+  })
+);
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
@@ -127,6 +145,7 @@ app.use("/listings", listingRouter);
 app.use("/", reviewRouter);
 app.use("/", userRouter);
 app.use("/", bookingRouter);
+app.use("/", dashboardRouter);
 app.use("/api/ai", aiRouter);
 
 // Handle 404 errors

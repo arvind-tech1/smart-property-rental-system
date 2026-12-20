@@ -6,33 +6,33 @@
     <div class="col-lg-5 auth-brand-panel d-flex flex-column justify-content-between p-4 p-md-5 text-white">
       <div>
         <div class="auth-pill mb-3">
-          <i class="fa-solid fa-user-plus me-1"></i> Join Free in 30 Seconds
+          <i class="fa-solid fa-user-plus me-1"></i> Official Registration
         </div>
-        <h2 class="fw-bold mb-2">Start Your Stay Search or List Your Property</h2>
+        <h2 class="fw-bold mb-2">Create Your Account</h2>
         <p class="opacity-75 mb-4">
-          One account for students relocating to a new city and property owners offering verified Rooms, PGs &amp; Hostels.
+          Select whether you are a Student looking for a verified PG/Room/Hostel or a Property Owner managing rentals.
         </p>
 
         <div class="auth-feature-list d-none d-lg-grid gap-3">
           <div class="auth-feature-item">
-            <i class="fa-solid fa-bed"></i>
+            <i class="fa-solid fa-graduation-cap"></i>
             <div>
-              <div class="fw-semibold">For Students &amp; Newcomers</div>
-              <small class="opacity-75">Compare stays by campus distance, food/WiFi amenities, and book visits online</small>
+              <div class="fw-semibold">Student / Tenant Portal</div>
+              <small class="opacity-75">Search by city &amp; college, save favourites, and track booking requests</small>
             </div>
           </div>
           <div class="auth-feature-item">
-            <i class="fa-solid fa-house-user"></i>
+            <i class="fa-solid fa-building-user"></i>
             <div>
-              <div class="fw-semibold">For Property Owners</div>
-              <small class="opacity-75">List rooms in minutes, generate descriptions with AI, and approve requests fast</small>
+              <div class="fw-semibold">Property Owner Console</div>
+              <small class="opacity-75">Publish listings with photos &amp; AI descriptions, and approve student visits</small>
             </div>
           </div>
           <div class="auth-feature-item">
-            <i class="fa-solid fa-lock"></i>
+            <i class="fa-solid fa-shield-halved"></i>
             <div>
-              <div class="fw-semibold">Safe &amp; Transparent</div>
-              <small class="opacity-75">Direct contact &amp; clear monthly pricing with optional GST breakdown</small>
+              <div class="fw-semibold">Role-Protected Security</div>
+              <small class="opacity-75">Bcrypt-encrypted passwords and strict role-separated dashboards</small>
             </div>
           </div>
         </div>
@@ -43,21 +43,21 @@
       </div>
     </div>
 
-    <!-- Right Sign Up Form Panel -->
+    <!-- Right Unified Dynamic Form Panel -->
     <div class="col-lg-7 bg-white p-4 p-md-5 d-flex flex-column justify-content-center">
       <div class="mb-3">
-        <span class="text-danger fw-bold small text-uppercase">Create Account</span>
-        <h3 class="fw-bold mt-1 mb-1">Sign up for Smart Property Rental</h3>
-        <p class="text-muted small mb-0">Choose your account type and fill in your details below.</p>
+        <span class="text-danger fw-bold small text-uppercase">Register Account</span>
+        <h3 class="fw-bold mt-1 mb-1">Join Smart Property Rental</h3>
+        <p class="text-muted small mb-0">Fields adjust automatically based on your chosen role.</p>
       </div>
 
-      <form action="/signup" method="POST" class="needs-validation" novalidate>
+      <form action="/signup" method="POST" class="needs-validation" id="signupForm" novalidate>
         <!-- Role Selector -->
         <div class="mb-3">
-          <label class="form-label fw-semibold small d-block">I am joining as</label>
+          <label class="form-label fw-semibold small d-block">Select Account Type</label>
           <div class="row g-2">
             <div class="col-6">
-              <input type="radio" class="btn-check" name="role" id="roleStudent" value="student" checked>
+              <input type="radio" class="btn-check role-radio" name="role" id="roleStudent" value="student" checked>
               <label class="btn role-select-card w-100 text-start p-2 p-sm-3" for="roleStudent">
                 <i class="fa-solid fa-graduation-cap text-danger mb-1 d-block"></i>
                 <div class="fw-bold small">Student / Tenant</div>
@@ -65,7 +65,7 @@
               </label>
             </div>
             <div class="col-6">
-              <input type="radio" class="btn-check" name="role" id="roleOwner" value="owner">
+              <input type="radio" class="btn-check role-radio" name="role" id="roleOwner" value="owner">
               <label class="btn role-select-card w-100 text-start p-2 p-sm-3" for="roleOwner">
                 <i class="fa-solid fa-building-user text-danger mb-1 d-block"></i>
                 <div class="fw-bold small">Property Owner</div>
@@ -77,29 +77,70 @@
 
         <div class="row g-2">
           <div class="col-sm-6 mb-2">
-            <label for="username" class="form-label fw-semibold small">Username</label>
+            <label for="fullName" class="form-label fw-semibold small">Full Name</label>
             <div class="input-group auth-input-group">
-              <span class="input-group-text"><i class="fa-regular fa-user"></i></span>
-              <input type="text" class="form-control" id="username" placeholder="Choose a username" name="username" autocomplete="username" required minlength="3">
-              <div class="invalid-feedback">Username must be at least 3 characters.</div>
+              <span class="input-group-text"><i class="fa-regular fa-id-card"></i></span>
+              <input type="text" class="form-control" id="fullName" placeholder="e.g., Aarav Sharma" name="fullName" autocomplete="name" required minlength="2">
+              <div class="invalid-feedback">Please enter your full name.</div>
             </div>
           </div>
 
           <div class="col-sm-6 mb-2">
-            <label for="phone" class="form-label fw-semibold small">Phone / WhatsApp <span class="text-muted fw-normal">(Optional)</span></label>
+            <label for="username" class="form-label fw-semibold small">Username</label>
             <div class="input-group auth-input-group">
-              <span class="input-group-text"><i class="fa-solid fa-phone"></i></span>
-              <input type="tel" class="form-control" id="phone" placeholder="e.g., 9876543210" name="phone" autocomplete="tel">
+              <span class="input-group-text"><i class="fa-regular fa-user"></i></span>
+              <input type="text" class="form-control" id="username" placeholder="e.g., aarav_24" name="username" autocomplete="username" required minlength="3">
+              <div class="invalid-feedback">Username must be at least 3 characters.</div>
             </div>
           </div>
         </div>
 
-        <div class="mb-2">
-          <label for="email" class="form-label fw-semibold small">Email Address</label>
-          <div class="input-group auth-input-group">
-            <span class="input-group-text"><i class="fa-regular fa-envelope"></i></span>
-            <input type="email" class="form-control" id="email" placeholder="you@example.com" name="email" autocomplete="email" required>
-            <div class="invalid-feedback">Please enter a valid email address.</div>
+        <div class="row g-2">
+          <div class="col-sm-6 mb-2">
+            <label for="email" class="form-label fw-semibold small">Email Address</label>
+            <div class="input-group auth-input-group">
+              <span class="input-group-text"><i class="fa-regular fa-envelope"></i></span>
+              <input type="email" class="form-control" id="email" placeholder="you@example.com" name="email" autocomplete="email" required>
+              <div class="invalid-feedback">Please enter a valid email address.</div>
+            </div>
+          </div>
+
+          <div class="col-sm-6 mb-2">
+            <label for="phone" class="form-label fw-semibold small">Phone / WhatsApp</label>
+            <div class="input-group auth-input-group">
+              <span class="input-group-text"><i class="fa-solid fa-phone"></i></span>
+              <input type="tel" class="form-control" id="phone" placeholder="e.g., 9876543210" name="phone" autocomplete="tel" required minlength="7">
+              <div class="invalid-feedback">Please enter a valid phone number.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-sm-6 mb-2">
+            <label for="city" class="form-label fw-semibold small">City</label>
+            <div class="input-group auth-input-group">
+              <span class="input-group-text"><i class="fa-solid fa-city"></i></span>
+              <input type="text" class="form-control" id="city" name="city" list="citySuggestions" placeholder="e.g., Indore" required minlength="2">
+              <datalist id="citySuggestions">
+                <% for (const c of cities) { %>
+                  <option value="<%= c %>"></option>
+                <% } %>
+              </datalist>
+              <div class="invalid-feedback">Please enter your city.</div>
+            </div>
+          </div>
+
+          <div class="col-sm-6 mb-2" id="studentCollegeField">
+            <label for="collegeName" class="form-label fw-semibold small">College Name <span class="text-muted fw-normal">(Optional)</span></label>
+            <div class="input-group auth-input-group">
+              <span class="input-group-text"><i class="fa-solid fa-graduation-cap"></i></span>
+              <input type="text" class="form-control" id="collegeName" name="collegeName" list="collegeSuggestions" placeholder="e.g., Medi-Caps University">
+              <datalist id="collegeSuggestions">
+                <% for (const col of colleges) { %>
+                  <option value="<%= col.name %>"></option>
+                <% } %>
+              </datalist>
+            </div>
           </div>
         </div>
 
@@ -115,8 +156,8 @@
           </div>
         </div>
 
-        <button type="submit" class="btn btn-dark add-btn w-100 py-2 fw-semibold rounded-3">
-          Create Account <i class="fa-solid fa-check ms-1"></i>
+        <button type="submit" id="signupSubmitBtn" class="btn btn-dark add-btn w-100 py-2 fw-semibold rounded-3">
+          Create Student Account <i class="fa-solid fa-check ms-1"></i>
         </button>
       </form>
 
@@ -130,3 +171,30 @@
     </div>
   </div>
 </div>
+
+<script>
+  (function () {
+    const roleRadios = document.querySelectorAll('.role-radio');
+    const collegeField = document.getElementById('studentCollegeField');
+    const collegeInput = document.getElementById('collegeName');
+    const submitBtn = document.getElementById('signupSubmitBtn');
+
+    function syncRoleFields() {
+      const selected = document.querySelector('.role-radio:checked')?.value || 'student';
+      const isStudent = selected === 'student';
+      if (collegeField && collegeInput) {
+        collegeField.style.display = isStudent ? 'block' : 'none';
+        collegeInput.disabled = !isStudent;
+        if (!isStudent) collegeInput.value = '';
+      }
+      if (submitBtn) {
+        submitBtn.innerHTML = isStudent
+          ? 'Create Student Account <i class="fa-solid fa-check ms-1"></i>'
+          : 'Create Owner Account <i class="fa-solid fa-check ms-1"></i>';
+      }
+    }
+
+    roleRadios.forEach((r) => r.addEventListener('change', syncRoleFields));
+    syncRoleFields();
+  })();
+</script>

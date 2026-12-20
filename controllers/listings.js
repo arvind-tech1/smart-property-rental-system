@@ -181,7 +181,7 @@ module.exports.createListing = async (req, res) => {
   await newListing.save();
 
   req.flash("success", "Successfully created a new listing!");
-  res.redirect("/listings");
+  res.redirect("/owner/dashboard#properties");
 };
 
 module.exports.showListing = async (req, res) => {
@@ -205,11 +205,19 @@ module.exports.showListing = async (req, res) => {
     return res.redirect("/listings");
   }
 
+  let isFavourited = false;
+  if (req.isAuthenticated() && req.user && req.user.role === "student") {
+    const Favourite = require("../models/favourite.js");
+    const fav = await Favourite.findOne({ student: req.user._id, property: listing._id }).select("_id");
+    isFavourited = Boolean(fav);
+  }
+
   const nearbyCollegeInfo = findCollege(listing.nearbyCollege);
   const distanceKm = nearbyCollegeInfo ? getListingDistanceKm(listing, nearbyCollegeInfo) : null;
 
   res.render("listings/show.ejs", {
     listing,
+    isFavourited,
     nearbyCollegeInfo,
     distanceKm: distanceKm != null ? Number(distanceKm.toFixed(1)) : null,
   });
@@ -280,5 +288,5 @@ module.exports.destroyListing = async (req, res) => {
   const { id } = req.params;
   await Listing.findByIdAndDelete(id);
   req.flash("success", "Successfully deleted the listing!");
-  res.redirect("/listings");
+  res.redirect("/owner/dashboard#properties");
 };

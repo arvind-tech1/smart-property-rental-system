@@ -1,0 +1,392 @@
+<% layout("layouts/boilerplate.ejs") %>
+
+<div class="container my-4">
+  <!-- Owner Executive Header -->
+  <section class="dashboard-hero owner-hero text-white mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+      <div>
+        <div class="auth-pill mb-2">
+          <i class="fa-solid fa-building-user me-1"></i> Property Owner Console
+        </div>
+        <h2 class="fw-bold mb-1">Welcome, <%= owner.fullName || '@' + owner.username %></h2>
+        <p class="opacity-75 mb-0">
+          <i class="fa-solid fa-location-dot me-1"></i><%= owner.city || 'India' %> &bull; Manage listings, upload photos, and respond to student booking requests.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="#properties" class="btn btn-light btn-sm fw-semibold px-3 py-2 rounded-pill">My Properties (<%= stats.totalProperties %>)</a>
+        <a href="#requests" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">Requests (<%= stats.pendingRequests %> Pending)</a>
+        <a href="#add-property" class="btn btn-danger btn-sm fw-semibold px-3 py-2 rounded-pill">+ Add Property</a>
+        <a href="#profile" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">Profile</a>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-3">
+      <div class="col-6 col-md-3">
+        <div class="owner-stat-tile">
+          <div class="stat-value text-white"><%= stats.totalProperties %></div>
+          <div class="stat-label text-white-50">Listed Properties</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="owner-stat-tile">
+          <div class="stat-value text-white"><%= stats.totalRequests %></div>
+          <div class="stat-label text-white-50">Total Inquiries</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="owner-stat-tile">
+          <div class="stat-value text-warning"><%= stats.pendingRequests %></div>
+          <div class="stat-label text-white-50">Pending Action</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="owner-stat-tile">
+          <div class="stat-value text-info"><%= stats.approvedRequests %></div>
+          <div class="stat-label text-white-50">Approved Stays</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- My Properties Table -->
+  <section id="properties" class="mb-5">
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h4 class="fw-bold mb-0"><i class="fa-solid fa-building text-danger me-2"></i>My Listed Properties (<%= myProperties.length %>)</h4>
+        <a href="/listings/new" class="btn btn-sm btn-dark add-btn">+ Full Add Form</a>
+      </div>
+
+      <% if (myProperties.length === 0) { %>
+        <p class="text-muted mb-0">You haven't added any properties yet. Use the <strong>Add New Property</strong> section below to publish your first room, PG, or hostel.</p>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Property</th>
+                <th>Type</th>
+                <th>Nearby College</th>
+                <th>Rent / Month</th>
+                <th>Inquiries</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% for (const prop of myProperties) { %>
+                <%
+                  const _defaultImage = 'https://images.unsplash.com/photo-1625505826533-5c80aca7d157?auto=format&fit=crop&w=800&q=60';
+                  const thumb = prop.image && prop.image.url ? prop.image.url : _defaultImage;
+                  const counts = countsByListing[String(prop._id)] || { pending: 0, total: 0 };
+                %>
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <img src="<%= thumb %>" alt="<%= prop.title %>" class="rounded" style="width: 56px; height: 42px; object-fit: cover;">
+                      <div>
+                        <a href="/listings/<%= prop._id %>" class="fw-bold text-decoration-none text-dark"><%= prop.title %></a>
+                        <div class="small text-muted"><%= prop.location %></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span class="badge text-bg-dark"><%= prop.stayType || 'Stay' %></span></td>
+                  <td class="small"><%= prop.nearbyCollege || '—' %></td>
+                  <td class="fw-semibold text-danger">&#8377; <%= prop.price != null ? prop.price.toLocaleString('en-IN') : 'N/A' %></td>
+                  <td>
+                    <span class="badge text-bg-light border text-dark"><%= counts.total %> total</span>
+                    <% if (counts.pending > 0) { %>
+                      <span class="badge text-bg-warning"><%= counts.pending %> pending</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      <a href="/listings/<%= prop._id %>" class="btn btn-sm btn-outline-dark">View</a>
+                      <a href="/listings/<%= prop._id %>/edit" class="btn btn-sm btn-dark edit-btn">Edit</a>
+                      <form method="POST" action="/listings/<%= prop._id %>?_method=DELETE">
+                        <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this listing permanently?')">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Incoming Student Booking Requests -->
+  <section id="requests" class="mb-5">
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+      <h4 class="fw-bold mb-3"><i class="fa-solid fa-inbox text-danger me-2"></i>Incoming Student Booking Requests (<%= incomingRequests.length %>)</h4>
+      <% if (incomingRequests.length === 0) { %>
+        <p class="text-muted mb-0">No student booking or visit requests received yet.</p>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Student &amp; Contact</th>
+                <th>Property</th>
+                <th>Request</th>
+                <th>Move-in / Stay</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% for (const reqItem of incomingRequests) { %>
+                <%
+                  const stu = reqItem.requester || {};
+                  const stuPhone = reqItem.phone || stu.phone || '';
+                  const digits = stuPhone.replace(/\D/g, '');
+                  const waNum = digits.length === 10 ? '91' + digits : digits;
+                %>
+                <tr>
+                  <td>
+                    <div class="fw-bold"><%= stu.fullName || '@' + (stu.username || 'Student') %></div>
+                    <div class="small text-muted">
+                      @<%= stu.username || 'student' %>
+                      <% if (stu.collegeName) { %> &bull; <%= stu.collegeName %><% } %>
+                      <% if (stu.city) { %> (<%= stu.city %>)<% } %>
+                    </div>
+                    <div class="small mt-1">
+                      <% if (stuPhone) { %>
+                        <a href="tel:<%= stuPhone %>" class="text-decoration-none me-2"><i class="fa-solid fa-phone me-1"></i><%= stuPhone %></a>
+                      <% } %>
+                      <% if (stu.email) { %>
+                        <a href="mailto:<%= stu.email %>" class="text-decoration-none"><i class="fa-regular fa-envelope me-1"></i><%= stu.email %></a>
+                      <% } %>
+                    </div>
+                  </td>
+                  <td>
+                    <% if (reqItem.listing) { %>
+                      <a href="/listings/<%= reqItem.listing._id %>" class="fw-semibold text-decoration-none text-dark"><%= reqItem.listing.title %></a>
+                      <% if (reqItem.message) { %>
+                        <div class="small text-muted mt-1">"<%= reqItem.message %>"</div>
+                      <% } %>
+                    <% } else { %>
+                      <span class="text-muted">Property deleted</span>
+                    <% } %>
+                  </td>
+                  <td><span class="badge text-bg-light border text-dark"><%= reqItem.requestType %></span></td>
+                  <td class="small">
+                    <%= new Date(reqItem.moveInDate).toLocaleDateString('en-IN') %><br>
+                    <span class="text-muted"><%= reqItem.durationMonths %> month(s)</span>
+                  </td>
+                  <td>
+                    <span class="badge <%= reqItem.status === 'Approved' ? 'text-bg-success' : reqItem.status === 'Declined' ? 'text-bg-danger' : reqItem.status === 'Cancelled' ? 'text-bg-secondary' : 'text-bg-warning' %>">
+                      <%= reqItem.status %>
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      <% if (waNum.length >= 10) { %>
+                        <a href="https://wa.me/<%= waNum %>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success" title="WhatsApp Student">
+                          <i class="fa-brands fa-whatsapp"></i>
+                        </a>
+                      <% } %>
+                      <% if (reqItem.status === 'Pending') { %>
+                        <form method="POST" action="/bookings/<%= reqItem._id %>/status?_method=PATCH">
+                          <input type="hidden" name="status" value="Approved">
+                          <button class="btn btn-sm btn-success">Approve</button>
+                        </form>
+                        <form method="POST" action="/bookings/<%= reqItem._id %>/status?_method=PATCH">
+                          <input type="hidden" name="status" value="Declined">
+                          <button class="btn btn-sm btn-outline-danger">Reject</button>
+                        </form>
+                      <% } %>
+                    </div>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Inline Add New Property -->
+  <section id="add-property" class="mb-5">
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+      <h4 class="fw-bold mb-1"><i class="fa-solid fa-plus-circle text-danger me-2"></i>Add New Property</h4>
+      <p class="text-muted small mb-3">Upload images, pin the nearby college, and publish directly to student search.</p>
+
+      <form method="POST" action="/listings" novalidate class="needs-validation" enctype="multipart/form-data">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Property Title</label>
+            <input name="listing[title]" placeholder="e.g., Sunrise Boys PG near Medi-Caps" type="text" class="form-control" required>
+            <div class="invalid-feedback">Please enter a title.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Stay Type</label>
+            <select name="listing[stayType]" class="form-select">
+              <option value="">-- Select --</option>
+              <% for (const st of stayTypes) { %>
+                <option value="<%= st %>"><%= st %></option>
+              <% } %>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Preferred For</label>
+            <select name="listing[genderPreference]" class="form-select">
+              <% for (const gp of genderPreferences) { %>
+                <option value="<%= gp %>"><%= gp %></option>
+              <% } %>
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Nearest College</label>
+            <select id="nearbyCollegeSelect" name="listing[nearbyCollege]" class="form-select">
+              <option value="">-- Optional --</option>
+              <% for (const cName of cities) { %>
+                <optgroup label="<%= cName %>">
+                  <% for (const col of colleges.filter(x => x.city === cName)) { %>
+                    <option value="<%= col.name %>" data-lat="<%= col.lat %>" data-lng="<%= col.lng %>" data-area="<%= col.area %>"><%= col.name %></option>
+                  <% } %>
+                </optgroup>
+              <% } %>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Monthly Rent (&#8377;)</label>
+            <input name="listing[price]" type="number" min="0" placeholder="6500" class="form-control" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Area / City</label>
+            <input id="locationInput" name="listing[location]" value="<%= owner.city || '' %>" placeholder="e.g., Rau, Indore" class="form-control" required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Country</label>
+            <input name="listing[country]" value="India" class="form-control" required>
+          </div>
+
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small fw-semibold mb-0">Description</label>
+              <button type="button" id="aiDescribeBtn" class="btn btn-sm btn-outline-dark">
+                <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Generate with AI
+              </button>
+            </div>
+            <textarea name="listing[description]" rows="3" class="form-control" required></textarea>
+            <small id="aiDescribeStatus" class="text-muted"></small>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Upload Property Image</label>
+            <input id="imageInput" name="listing[image]" type="file" class="form-control" accept="image/*">
+            <div id="imagePreview" class="mt-2" style="display:none;">
+              <small id="fileName" class="text-muted d-block"></small>
+              <img id="previewImg" src="" alt="Preview" class="img-fluid rounded" style="max-height: 110px;">
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Contact Phone / WhatsApp</label>
+            <input name="listing[contactPhone]" value="<%= owner.phone || '' %>" type="tel" class="form-control" placeholder="e.g., 9876543210">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Contact Email</label>
+            <input name="listing[contactEmail]" value="<%= owner.email || '' %>" type="email" class="form-control" placeholder="owner@example.com">
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small fw-semibold d-block">Amenities</label>
+            <div class="d-flex flex-wrap gap-3">
+              <% for (const am of amenityOptions) { %>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="listing[amenities][]" value="<%= am %>" id="owner_am_<%= am.replace(/\W+/g, '_') %>">
+                  <label class="form-check-label small" for="owner_am_<%= am.replace(/\W+/g, '_') %>"><%= am %></label>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span class="small fw-semibold align-self-center">Quick Campus Coordinates:</span>
+              <% for (const col of colleges.slice(0, 6)) { %>
+                <button type="button" class="btn btn-sm btn-outline-danger campus-pin-btn"
+                  data-name="<%= col.name %>" data-area="<%= col.area %>" data-lat="<%= col.lat %>" data-lng="<%= col.lng %>">
+                  Pin <%= col.shortName %>
+                </button>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Latitude</label>
+            <input name="listing[geometry][coordinates][1]" id="lat" type="number" step="any" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Longitude</label>
+            <input name="listing[geometry][coordinates][0]" id="lng" type="number" step="any" class="form-control" required>
+          </div>
+
+          <div class="col-12">
+            <button type="submit" class="btn btn-dark add-btn px-4">Publish Property</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Manage Owner Profile -->
+  <section id="profile">
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+      <h4 class="fw-bold mb-3"><i class="fa-regular fa-user text-danger me-2"></i>Manage Owner Profile</h4>
+      <form method="POST" action="/owner/profile" class="row g-3 needs-validation" novalidate>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input type="text" name="fullName" value="<%= owner.fullName || '' %>" class="form-control" required minlength="2">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Phone / WhatsApp</label>
+          <input type="tel" name="phone" value="<%= owner.phone || '' %>" class="form-control" required minlength="7">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">City</label>
+          <input type="text" name="city" value="<%= owner.city || '' %>" class="form-control" required minlength="2">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Username</label>
+          <input type="text" value="<%= owner.username %>" class="form-control bg-light" disabled>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Email</label>
+          <input type="text" value="<%= owner.email %>" class="form-control bg-light" disabled>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-dark add-btn px-4">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script>
+  document.querySelectorAll('.campus-pin-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('lat').value = btn.dataset.lat;
+      document.getElementById('lng').value = btn.dataset.lng;
+      const locInput = document.getElementById('locationInput');
+      if (locInput && !locInput.value.trim()) locInput.value = btn.dataset.area;
+      const sel = document.getElementById('nearbyCollegeSelect');
+      if (sel) sel.value = btn.dataset.name;
+    });
+  });
+
+  const colSel = document.getElementById('nearbyCollegeSelect');
+  if (colSel) {
+    colSel.addEventListener('change', function () {
+      const opt = this.options[this.selectedIndex];
+      if (opt && opt.dataset.lat && opt.dataset.lng) {
+        document.getElementById('lat').value = opt.dataset.lat;
+        document.getElementById('lng').value = opt.dataset.lng;
+      }
+    });
+  }
+</script>

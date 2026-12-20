@@ -19,16 +19,27 @@
       </form>
 
       <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2 mt-2 mt-lg-0">
-        <a class="nav-link" href="/listings/new"><i class="fa-solid fa-plus-circle text-danger me-1"></i>List Property</a>
         <% const _user = typeof currentUser !== 'undefined' ? currentUser : null; %>
         <% if (!_user) { %>
           <a class="nav-link fw-semibold" href="/login">Log in</a>
           <a class="btn btn-dark add-btn btn-sm px-3 py-2 rounded-pill text-white fw-semibold" href="/signup">Sign up</a>
-        <% } else { %>
-          <a class="nav-link" href="/my-listings">My Properties</a>
-          <a class="nav-link" href="/bookings">My Bookings</a>
+        <% } else if (_user.role === 'owner') { %>
+          <a class="nav-link fw-semibold" href="/owner/dashboard">
+            <i class="fa-solid fa-gauge-high text-danger me-1"></i>Owner Dashboard
+          </a>
+          <a class="nav-link" href="/listings/new"><i class="fa-solid fa-plus-circle text-danger me-1"></i>List Property</a>
           <span class="nav-user-pill d-none d-lg-inline-flex align-items-center gap-1">
-            <i class="fa-regular fa-circle-user"></i>@<%= _user.username %>
+            <i class="fa-solid fa-building-user text-danger"></i>@<%= _user.username %>
+          </span>
+          <a class="nav-link fw-semibold text-danger" href="/logout">Log out</a>
+        <% } else { %>
+          <a class="nav-link fw-semibold" href="/student/dashboard">
+            <i class="fa-solid fa-graduation-cap text-danger me-1"></i>Student Dashboard
+          </a>
+          <a class="nav-link" href="/student/dashboard#favourites">Favourites</a>
+          <a class="nav-link" href="/student/dashboard#bookings">My Bookings</a>
+          <span class="nav-user-pill d-none d-lg-inline-flex align-items-center gap-1">
+            <i class="fa-regular fa-circle-user text-danger"></i>@<%= _user.username %>
           </span>
           <a class="nav-link fw-semibold text-danger" href="/logout">Log out</a>
         <% } %>

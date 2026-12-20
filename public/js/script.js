@@ -98,3 +98,57 @@ document.querySelectorAll('.toggle-password-btn').forEach((btn) => {
     }
   });
 });
+
+// Smooth AJAX Favourite toggle on Student Dashboard
+document.querySelectorAll('.fav-toggle-form').forEach((form) => {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('.fav-heart-btn');
+    const icon = btn ? btn.querySelector('i') : null;
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+      if (!res.ok) {
+        form.submit();
+        return;
+      }
+      const data = await res.json();
+      if (btn && icon) {
+        btn.classList.toggle('active', Boolean(data.favourited));
+        icon.classList.toggle('fa-solid', Boolean(data.favourited));
+        icon.classList.toggle('fa-regular', !data.favourited);
+      }
+      const favCountEl = document.getElementById('favStatCount');
+      if (favCountEl && typeof data.count === 'number') {
+        favCountEl.textContent = data.count;
+      }
+    } catch {
+      form.submit();
+    }
+  });
+});
+
+// City -> College cascading filter on Student Dashboard
+const stuCityEl = document.getElementById('studentCitySelect');
+const stuCollegeEl = document.getElementById('studentCollegeSelect');
+if (stuCityEl && stuCollegeEl) {
+  const syncStudentColleges = () => {
+    const chosen = stuCityEl.value;
+    stuCollegeEl.querySelectorAll('optgroup').forEach((group) => {
+      const show = !chosen || group.label === chosen;
+      group.hidden = !show;
+      group.disabled = !show;
+    });
+    const sel = stuCollegeEl.options[stuCollegeEl.selectedIndex];
+    if (sel && sel.parentElement.tagName === 'OPTGROUP' && sel.parentElement.hidden) {
+      stuCollegeEl.value = '';
+    }
+  };
+  stuCityEl.addEventListener('change', syncStudentColleges);
+  syncStudentColleges();
+}
