@@ -149,6 +149,113 @@ if (stuCityEl && stuCollegeEl) {
       stuCollegeEl.value = '';
     }
   };
-  stuCityEl.addEventListener('change', syncStudentColleges);
-  syncStudentColleges();
+    stuCityEl.addEventListener('change', syncStudentColleges);
+    syncStudentColleges();
+  }
+
+// Shared property location picker (Search Address, Use Current Location, Campus Pins)
+const latInput = document.getElementById('lat');
+const lngInput = document.getElementById('lng');
+const locationInput = document.getElementById('locationInput');
+const locationStatus = document.getElementById('locationStatus');
+
+function setLocationStatus(msg, isError = false) {
+  if (!locationStatus) return;
+  locationStatus.textContent = msg;
+  locationStatus.className = isError ? 'small text-danger d-block mt-1' : 'small text-success d-block mt-1';
+}
+
+const searchBtn = document.getElementById('searchBtn');
+if (searchBtn && latInput && lngInput) {
+  searchBtn.addEventListener('click', async () => {
+    const query = document.getElementById('locationSearch')?.value?.trim();
+    if (!query) {
+      setLocationStatus('Please enter an area or address to search.', true);
+      return;
+    }
+    searchBtn.disabled = true;
+    setLocationStatus('Searching location...');
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`);
+      const data = await response.json();
+      if (data.length > 0) {
+        latInput.value = Number(data[0].lat).toFixed(6);
+        lngInput.value = Number(data[0].lon).toFixed(6);
+        if (locationInput && !locationInput.value.trim() && data[0].display_name) {
+          locationInput.value = data[0].display_name.split(',').slice(0, 3).join(',').trim();
+        }
+        setLocationStatus('Coordinates set from address search.');
+      } else {
+        setLocationStatus('Location not found. Try a broader city or area name.', true);
+      }
+    } catch {
+      setLocationStatus('Could not reach location search service.', true);
+    } finally {
+      searchBtn.disabled = false;
+    }
+  });
+}
+
+const currentLocationBtn = document.getElementById('currentLocationBtn');
+if (currentLocationBtn && latInput && lngInput) {
+  currentLocationBtn.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      setLocationStatus('Geolocation is not supported by your browser.', true);
+      return;
+    }
+    currentLocationBtn.disabled = true;
+    setLocationStatus('Detecting your current GPS location...');
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = Number(position.coords.latitude.toFixed(6));
+        const lng = Number(position.coords.longitude.toFixed(6));
+        latInput.value = lat;
+        lngInput.value = lng;
+        setLocationStatus(`Current location detected (${lat}, ${lng}).`);
+
+        // Optional reverse geocode to auto-fill Area / City if blank
+        if (locationInput && !locationInput.value.trim()) {
+          try {
+            const rev = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+            const revData = await rev.json();
+            if (revData?.address) {
+              const addr = revData.address;
+              const areaParts = [addr.suburb || addr.neighbourhood || addr.road, addr.city || addr.town || addr.state_district].filter(Boolean);
+              if (areaParts.length > 0) locationInput.value = areaParts.join(', ');
+            }
+          } catch {
+            // Coordinates are already filled; ignore reverse-geocode failure
+          }
+        }
+        currentLocationBtn.disabled = false;
+      },
+      (error) => {
+        currentLocationBtn.disabled = false;
+        setLocationStatus('Location access failed: ' + error.message + ' (ensure HTTPS and GPS permission are enabled).', true);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  });
+}
+
+document.querySelectorAll('.campus-pin-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (latInput) latInput.value = btn.dataset.lat;
+    if (lngInput) lngInput.value = btn.dataset.lng;
+    if (locationInput && !locationInput.value.trim()) locationInput.value = btn.dataset.area;
+    const sel = document.getElementById('nearbyCollegeSelect');
+    if (sel) sel.value = btn.dataset.name;
+    setLocationStatus(`Pinned coordinates near ${btn.dataset.name}.`);
+  });
+});
+
+const nearbyColSel = document.getElementById('nearbyCollegeSelect');
+if (nearbyColSel && latInput && lngInput) {
+  nearbyColSel.addEventListener('change', function () {
+    const opt = this.options[this.selectedIndex];
+    if (opt && opt.dataset.lat && opt.dataset.lng && !latInput.value) {
+      latInput.value = opt.dataset.lat;
+      lngInput.value = opt.dataset.lng;
+    }
+  });
 }
