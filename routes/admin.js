@@ -11,5 +11,7 @@ router.patch("/admin/users/:id/report", isLoggedIn, isAdmin, wrapAsync(adminCont
 router.patch("/admin/properties/:id/status", isLoggedIn, isAdmin, wrapAsync(adminController.updatePropertyApproval));
 router.patch("/admin/properties/:id/clear-reports", isLoggedIn, isAdmin, wrapAsync(adminController.clearPropertyReports));
 router.delete("/admin/properties/:id", isLoggedIn, isAdmin, wrapAsync(adminController.deletePropertyAsAdmin));
+router.patch("/admin/messages/:id/read", isLoggedIn, isAdmin, wrapAsync(adminController.toggleContactMessageRead));
+router.delete("/admin/messages/:id", isLoggedIn, isAdmin, wrapAsync(adminController.deleteContactMessage));
 
 module.exports = router;

@@ -13,6 +13,7 @@
       <div class="d-flex flex-wrap gap-2">
         <a href="#properties" class="btn btn-light btn-sm fw-semibold px-3 py-2 rounded-pill">Properties (<%= stats.totalProperties %>)</a>
         <a href="#bookings" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">Bookings (<%= stats.totalBookings %>)</a>
+        <a href="#messages" class="btn <%= stats.unreadMessages > 0 ? 'btn-warning text-dark' : 'btn-outline-light' %> btn-sm fw-semibold px-3 py-2 rounded-pill">Messages (<%= stats.unreadMessages %> new)</a>
         <a href="#owners" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">Owners (<%= stats.totalOwners %>)</a>
         <a href="#users" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">All Users (<%= stats.totalUsers %>)</a>
         <a href="#reports" class="btn btn-danger btn-sm fw-semibold px-3 py-2 rounded-pill">Reports (<%= stats.reportedCount %>)</a>
@@ -209,6 +210,70 @@
                     <span class="badge <%= b.status === 'Approved' ? 'text-bg-success' : b.status === 'Completed' ? 'text-bg-primary' : (b.status === 'Rejected' || b.status === 'Declined') ? 'text-bg-danger' : b.status === 'Cancelled' ? 'text-bg-secondary' : 'text-bg-warning' %>">
                       <%= b.status %>
                     </span>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Contact Us Messages -->
+  <section id="messages" class="mb-5">
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h4 class="fw-bold mb-0"><i class="fa-solid fa-envelope text-danger me-2"></i>Contact Us Inquiries (<%= contactMessages.length %>)</h4>
+        <% if (stats.unreadMessages > 0) { %>
+          <span class="badge text-bg-warning"><%= stats.unreadMessages %> Unread</span>
+        <% } %>
+      </div>
+      <% if (contactMessages.length === 0) { %>
+        <p class="text-muted mb-0">No Contact Us inquiries submitted yet.</p>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Sender</th>
+                <th>Message</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% for (const m of contactMessages) { %>
+                <tr class="<%= m.isRead ? '' : 'table-warning bg-opacity-10' %>">
+                  <td>
+                    <strong><%= m.name %></strong>
+                    <% if (m.user) { %>
+                      <span class="badge text-bg-light border text-dark ms-1">@<%= m.user.username %> (<%= m.user.role %>)</span>
+                    <% } %>
+                    <div class="small">
+                      <a href="mailto:<%= m.email %>?subject=Re:%20SmartRent%20Inquiry" class="text-decoration-none"><%= m.email %></a>
+                    </div>
+                  </td>
+                  <td class="small" style="min-width: 220px; max-width: 420px; white-space: pre-wrap;"><%= m.message %></td>
+                  <td class="small text-muted text-nowrap"><%= new Date(m.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) %></td>
+                  <td>
+                    <span class="badge <%= m.isRead ? 'text-bg-secondary' : 'text-bg-warning' %>">
+                      <%= m.isRead ? 'Read' : 'Unread' %>
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      <a href="mailto:<%= m.email %>?subject=Re:%20SmartRent%20Inquiry" class="btn btn-sm btn-outline-primary">Reply</a>
+                      <form method="POST" action="/admin/messages/<%= m._id %>/read?_method=PATCH">
+                        <button class="btn btn-sm <%= m.isRead ? 'btn-outline-secondary' : 'btn-outline-success' %>">
+                          <%= m.isRead ? 'Mark Unread' : 'Mark Read' %>
+                        </button>
+                      </form>
+                      <form method="POST" action="/admin/messages/<%= m._id %>?_method=DELETE">
+                        <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this inquiry?')">Delete</button>
+                      </form>
+                    </div>
                   </td>
                 </tr>
               <% } %>

@@ -22,6 +22,7 @@ const passport = require("passport");
 const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
 const Listing = require("./models/listing.js");
+const ContactMessage = require("./models/contactMessage.js");
 const listingController = require("./controllers/listings.js");
 const wrapAsync = require("./utils/wrapAsync.js");
 const { createRateLimiter } = require("./utils/rateLimit.js");
@@ -143,15 +144,40 @@ app.get("/contact", (req, res) => {
   });
 });
 
-app.post("/contact", (req, res) => {
-  const { name, email, message } = req.body || {};
-  if (!name || !email || !message) {
-    req.flash("error", "Please fill in your name, email, and message.");
+const apiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 120 });
+
+app.post(
+  "/contact",
+  apiLimiter,
+  wrapAsync(async (req, res) => {
+    const cleanName = String(req.body?.name || "").trim();
+    const cleanEmail = String(req.body?.email || "").trim().toLowerCase();
+    const cleanMessage = String(req.body?.message || "").trim();
+
+    if (!cleanName || !cleanEmail || !cleanMessage) {
+      req.flash("error", "Please fill in your name, email, and message.");
+      return res.redirect("/contact");
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      req.flash("error", "Please enter a valid email address.");
+      return res.redirect("/contact");
+    }
+    if (cleanName.length > 120 || cleanEmail.length > 180 || cleanMessage.length > 2000) {
+      req.flash("error", "Message exceeds maximum allowed length.");
+      return res.redirect("/contact");
+    }
+
+    await ContactMessage.create({
+      name: cleanName,
+      email: cleanEmail,
+      message: cleanMessage,
+      user: req.user ? req.user._id : null,
+    });
+
+    req.flash("success", "Thanks for reaching out! Your message has been received by our SmartRent team.");
     return res.redirect("/contact");
-  }
-  req.flash("success", "Thanks for reaching out! Our SmartRent team will get back to you shortly.");
-  return res.redirect("/contact");
-});
+  })
+);
 
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
@@ -211,7 +237,7 @@ app.get("/terms", (req, res) => {
   });
 });
 
-const apiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 120 });
+// Public & API routes
 
 app.use("/properties", listingRouter);
 app.use("/listings", listingRouter);
