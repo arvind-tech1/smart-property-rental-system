@@ -1,0 +1,44 @@
+<!-- Floating SmartRent AI Bot Launcher & Chat Drawer -->
+<div class="ai-fab-container" id="aiFabContainer">
+  <div class="ai-chat-window d-none" id="aiChatWindow" role="dialog" aria-label="SmartRent AI Assistant">
+    <div class="ai-chat-header d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2">
+        <div class="ai-avatar">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <div>
+          <div class="fw-bold small lh-sm">SmartRent AI</div>
+          <div class="d-flex align-items-center gap-1" style="font-size: 0.7rem; opacity: 0.85;">
+            <span class="ai-online-dot"></span> Online &bull; Stay Finder Bot
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm text-white p-1 border-0" id="aiChatCloseBtn" aria-label="Close AI chat">
+        <i class="fa-solid fa-xmark fs-5"></i>
+      </button>
+    </div>
+
+    <div class="ai-chat-messages" id="smartAiMessages">
+      <div class="ai-msg ai-msg-bot">
+        Hi! I'm <strong>SmartRent AI</strong>. Tell me your college, city, stay type, or budget and I'll find the best rooms, PGs &amp; hostels for you.
+        <div class="d-flex flex-wrap gap-1 mt-2">
+          <button type="button" class="ai-chip-btn js-widget-chip" data-ai-prompt="PG near Medi-Caps under 7000">PG near Medi-Caps &lt; &#8377;7k</button>
+          <button type="button" class="ai-chip-btn js-widget-chip" data-ai-prompt="Girls hostel near COEP Pune">Girls Hostel Pune</button>
+          <button type="button" class="ai-chip-btn js-widget-chip" data-ai-prompt="Boys PG near MANIT Bhopal">Boys PG Bhopal</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="ai-chat-footer" id="smartAiForm">
+      <input type="text" id="smartAiInput" class="form-control form-control-sm rounded-pill" placeholder="Ask e.g. PG near Medi-Caps..." autocomplete="off" required />
+      <button type="submit" id="smartAiSendBtn" class="btn btn-dark add-btn btn-sm rounded-circle flex-shrink-0" style="width: 34px; height: 34px;" aria-label="Send message">
+        <i class="fa-solid fa-paper-plane"></i>
+      </button>
+    </form>
+  </div>
+
+  <button type="button" class="ai-fab-btn" id="aiFabBtn" aria-label="Open SmartRent AI Assistant" title="Ask SmartRent AI">
+    <i class="fa-solid fa-robot"></i>
+    <span class="ai-fab-label d-none d-sm-inline">Ask AI</span>
+  </button>
+</div>

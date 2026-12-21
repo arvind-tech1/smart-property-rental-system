@@ -303,3 +303,96 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
+
+// Floating Bottom-Right SmartRent AI Chatbot
+(function () {
+  const fabBtn = document.getElementById('aiFabBtn');
+  const chatWindow = document.getElementById('aiChatWindow');
+  const closeBtn = document.getElementById('aiChatCloseBtn');
+  const form = document.getElementById('smartAiForm');
+  const input = document.getElementById('smartAiInput');
+  const messagesBox = document.getElementById('smartAiMessages');
+  const sendBtn = document.getElementById('smartAiSendBtn');
+
+  if (!fabBtn || !chatWindow) return;
+
+  function toggleChat(forceOpen) {
+    const isHidden = chatWindow.classList.contains('d-none');
+    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isHidden;
+    chatWindow.classList.toggle('d-none', !shouldOpen);
+    if (shouldOpen && input) {
+      setTimeout(() => input.focus(), 80);
+    }
+  }
+
+  fabBtn.addEventListener('click', () => toggleChat());
+  if (closeBtn) closeBtn.addEventListener('click', () => toggleChat(false));
+
+  function appendMessage(text, isUser) {
+    const div = document.createElement('div');
+    div.className = `ai-msg ${isUser ? 'ai-msg-user' : 'ai-msg-bot'}`;
+    div.textContent = text;
+    messagesBox.appendChild(div);
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+    return div;
+  }
+
+  async function submitAiQuery(queryText) {
+    const q = (queryText || '').trim();
+    if (!q || !messagesBox) return;
+
+    appendMessage(q, true);
+    const botBubble = appendMessage('Finding the best stays for you...', false);
+    if (sendBtn) sendBtn.disabled = true;
+
+    try {
+      const res = await fetch('/api/ai/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q }),
+      });
+      const data = await res.json();
+      botBubble.textContent = data.summary || 'Here are the best matching stays:';
+
+      if (Array.isArray(data.matches) && data.matches.length > 0) {
+        data.matches.forEach((item) => {
+          const card = document.createElement('a');
+          card.href = `/properties/${item._id}`;
+          card.className = 'ai-match-card';
+          const priceStr = item.price != null ? `₹${Number(item.price).toLocaleString('en-IN')}/mo` : '';
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'fw-bold small';
+          titleDiv.textContent = item.title;
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'text-muted';
+          metaDiv.style.fontSize = '0.74rem';
+          metaDiv.textContent = [item.nearbyCollege || item.location, priceStr].filter(Boolean).join(' • ');
+          card.appendChild(titleDiv);
+          card.appendChild(metaDiv);
+          botBubble.appendChild(card);
+        });
+      }
+    } catch {
+      botBubble.textContent = 'Sorry, I could not reach the AI service right now. Please try again.';
+    } finally {
+      if (sendBtn) sendBtn.disabled = false;
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+  }
+
+  if (form && input) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = input.value;
+      input.value = '';
+      submitAiQuery(val);
+    });
+  }
+
+  document.querySelectorAll('.js-widget-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      toggleChat(true);
+      submitAiQuery(chip.getAttribute('data-ai-prompt'));
+    });
+  });
+})();
