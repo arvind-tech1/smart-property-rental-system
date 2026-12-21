@@ -259,3 +259,47 @@ if (nearbyColSel && latInput && lngInput) {
     }
   });
 }
+
+// Homepage City -> College cascading filter
+const homeCityEl = document.getElementById('homeCitySelect');
+const homeCollegeEl = document.getElementById('homeCollegeSelect');
+if (homeCityEl && homeCollegeEl) {
+  const syncHomeColleges = () => {
+    const chosen = homeCityEl.value;
+    homeCollegeEl.querySelectorAll('optgroup').forEach((group) => {
+      const show = !chosen || group.label === chosen;
+      group.hidden = !show;
+      group.disabled = !show;
+    });
+    const sel = homeCollegeEl.options[homeCollegeEl.selectedIndex];
+    if (sel && sel.parentElement.tagName === 'OPTGROUP' && sel.parentElement.hidden) {
+      homeCollegeEl.value = '';
+    }
+  };
+  homeCityEl.addEventListener('change', syncHomeColleges);
+  syncHomeColleges();
+}
+
+// Open Login / Register modal for unauthenticated visitor actions with returnTo continuity
+document.querySelectorAll('.open-auth-modal').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const returnTo = btn.getAttribute('data-return-to') || window.location.pathname;
+    const modalEl = document.getElementById('authPromptModal');
+    const returnInput = document.getElementById('modalReturnTo');
+    const signupLink = document.getElementById('modalSignupLink');
+    if (returnInput) returnInput.value = returnTo;
+    if (signupLink) signupLink.href = `/signup?returnTo=${encodeURIComponent(returnTo)}`;
+    if (modalEl && window.bootstrap) {
+      window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    } else {
+      window.location.href = `/login?returnTo=${encodeURIComponent(returnTo)}`;
+    }
+  });
+});
+
+// Register PWA service worker for mobile app readiness
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}

@@ -14,8 +14,24 @@ const listingSchema = new Schema({
     url: String,
     filename: String,
   },
+  images: [
+    {
+      url: String,
+      filename: String,
+    },
+  ],
   price: Number,
+  securityDeposit: {
+    type: Number,
+    min: 0,
+    default: 0,
+  },
   location: String,
+  address: {
+    type: String,
+    trim: true,
+    default: "",
+  },
   country: String,
   geometry: {
     type: {
@@ -46,7 +62,7 @@ const listingSchema = new Schema({
   },
   stayType: {
     type: String,
-    enum: ["Room", "PG", "Hostel", "Flat / Apartment"],
+    enum: ["Room", "PG", "Hostel", "Flat / Apartment", "Flat"],
     required: false
   },
   nearbyCollege: {
@@ -55,13 +71,52 @@ const listingSchema = new Schema({
   },
   genderPreference: {
     type: String,
-    enum: ["Any", "Boys", "Girls", "Co-ed"],
+    enum: ["Any", "Boys", "Girls", "Co-ed", "Unisex"],
     required: false
   },
   amenities: {
     type: [String],
     default: []
   },
+  foodAvailable: {
+    type: Boolean,
+    default: false,
+  },
+  furnishing: {
+    type: String,
+    enum: ["Fully Furnished", "Semi-Furnished", "Unfurnished", ""],
+    default: "Semi-Furnished",
+  },
+  availableRooms: {
+    type: Number,
+    min: 0,
+    default: 1,
+  },
+  rules: {
+    type: String,
+    trim: true,
+    default: "",
+  },
+  availability: {
+    type: Boolean,
+    default: true,
+  },
+  approvalStatus: {
+    type: String,
+    enum: ["Pending", "Approved", "Rejected"],
+    default: "Approved",
+  },
+  views: {
+    type: Number,
+    default: 0,
+  },
+  reports: [
+    {
+      reporter: { type: Schema.Types.ObjectId, ref: "User" },
+      reason: { type: String, trim: true },
+      createdAt: { type: Date, default: Date.now },
+    },
+  ],
   contactPhone: {
     type: String,
     trim: true,
@@ -71,6 +126,10 @@ const listingSchema = new Schema({
     type: String,
     trim: true,
     required: false
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now,
   }
 
 });

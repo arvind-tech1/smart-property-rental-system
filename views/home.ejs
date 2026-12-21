@@ -1,0 +1,296 @@
+<% layout("layouts/boilerplate.ejs") %>
+
+<div class="container my-4">
+  <!-- A. Hero Section -->
+  <section class="hero-finder mb-5">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-12">
+        <div class="hero-badge">
+          <i class="fa-solid fa-sparkles"></i>
+          <span>Trusted Student &amp; Rental Marketplace &bull; <%= totalAvailableCount %>+ Active Stays</span>
+        </div>
+        <h1 class="display-5 fw-bold mb-2">Find Your Perfect Stay</h1>
+        <p class="lead text-muted mb-3">
+          Discover comfortable and affordable accommodation near your college.
+        </p>
+
+        <div class="trust-strip mb-4">
+          <span><i class="fa-solid fa-circle-check"></i>Zero Brokerage</span>
+          <span><i class="fa-solid fa-graduation-cap"></i>Campus Distance Sorted</span>
+          <span><i class="fa-brands fa-whatsapp"></i>Direct Owner Contact</span>
+          <span><i class="fa-solid fa-wand-magic-sparkles"></i>AI Stay Recommendations</span>
+        </div>
+
+        <form action="/properties" method="GET" class="bg-white p-3 p-md-4 rounded-4 border shadow-sm">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label for="homeCitySelect" class="form-label small fw-semibold mb-1">City / Location</label>
+              <select id="homeCitySelect" name="city" class="form-select">
+                <option value="">All Cities</option>
+                <% for (const c of cities) { %>
+                  <option value="<%= c %>"><%= c %></option>
+                <% } %>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="homeCollegeSelect" class="form-label small fw-semibold mb-1">College / University</label>
+              <select id="homeCollegeSelect" name="college" class="form-select">
+                <option value="">Any College</option>
+                <% for (const cName of cities) { %>
+                  <optgroup label="<%= cName %>">
+                    <% for (const col of colleges.filter(x => x.city === cName)) { %>
+                      <option value="<%= col.slug %>"><%= col.name %></option>
+                    <% } %>
+                  </optgroup>
+                <% } %>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="homeTypeSelect" class="form-label small fw-semibold mb-1">Property Type</label>
+              <select id="homeTypeSelect" name="stayType" class="form-select">
+                <option value="">All Types</option>
+                <% for (const st of stayTypes) { %>
+                  <option value="<%= st %>"><%= st %></option>
+                <% } %>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="homeBudgetSelect" class="form-label small fw-semibold mb-1">Monthly Budget</label>
+              <select id="homeBudgetSelect" name="maxPrice" class="form-select">
+                <option value="">Any Budget</option>
+                <option value="5000">Under &#8377;5,000</option>
+                <option value="7500">Under &#8377;7,500</option>
+                <option value="10000">Under &#8377;10,000</option>
+                <option value="15000">Under &#8377;15,000</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-dark add-btn w-100 py-2 fw-semibold">
+                <i class="fa-solid fa-magnifying-glass me-1"></i>Search
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- B. Featured Properties -->
+  <section class="mb-5">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+      <div>
+        <span class="text-danger fw-bold small text-uppercase">Handpicked Stays</span>
+        <h2 class="fw-bold mb-0">Featured Properties</h2>
+      </div>
+      <a href="/properties" class="btn btn-outline-dark btn-sm rounded-pill px-3">View All Properties &rarr;</a>
+    </div>
+
+    <% if (featuredProperties.length === 0) { %>
+      <div class="bg-white border rounded-4 p-5 text-center">
+        <p class="text-muted mb-2">No featured properties available right now.</p>
+        <a href="/properties" class="btn btn-dark add-btn">Browse Marketplace</a>
+      </div>
+    <% } else { %>
+      <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        <% for (const p of featuredProperties) { %>
+          <%
+            const _defaultImage = 'https://images.unsplash.com/photo-1625505826533-5c80aca7d157?auto=format&fit=crop&w=800&q=60';
+            const imgSrc = p.image && p.image.url ? p.image.url : _defaultImage;
+          %>
+          <div class="col">
+            <div class="card h-100 listing-card">
+              <div class="listing-img-wrap">
+                <a href="/properties/<%= p._id %>">
+                  <img src="<%= imgSrc %>" class="card-img-top" alt="<%= p.title %>" style="height: 15rem;" loading="lazy">
+                </a>
+                <span class="stay-badge"><%= p.stayType || 'Stay' %></span>
+                <span class="avail-badge <%= p.availability === false ? 'bg-secondary' : 'bg-success' %>">
+                  <%= p.availability === false ? 'Occupied' : 'Available' %>
+                </span>
+              </div>
+              <div class="card-body d-flex flex-column">
+                <h5 class="card-title fw-bold mb-1">
+                  <a href="/properties/<%= p._id %>" class="text-decoration-none text-dark"><%= p.title %></a>
+                </h5>
+                <p class="text-muted small mb-2">
+                  <i class="fa-solid fa-location-dot text-danger me-1"></i><%= p.location %>
+                  <% if (p.nearbyCollege) { %>
+                    <br><i class="fa-solid fa-graduation-cap text-danger me-1"></i>Near <%= p.nearbyCollege %>
+                  <% } %>
+                </p>
+                <% if (Array.isArray(p.amenities) && p.amenities.length > 0) { %>
+                  <div class="d-flex flex-wrap gap-1 mb-3">
+                    <% for (const am of p.amenities.slice(0, 3)) { %>
+                      <span class="amenity-chip"><%= am %></span>
+                    <% } %>
+                  </div>
+                <% } %>
+                <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                  <div class="fw-bold text-danger">
+                    &#8377; <%= p.price != null ? p.price.toLocaleString('en-IN') : 'N/A' %>
+                    <span class="text-muted fw-normal small">/mo</span>
+                  </div>
+                  <a href="/properties/<%= p._id %>" class="btn btn-sm btn-dark add-btn rounded-pill px-3">View Details</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- C. Popular Locations -->
+  <section class="mb-5">
+    <div class="mb-3">
+      <span class="text-danger fw-bold small text-uppercase">Top Student Hubs</span>
+      <h2 class="fw-bold mb-0">Popular Locations</h2>
+    </div>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
+      <% for (const cityObj of cityStats) { %>
+        <div class="col">
+          <a href="/properties?city=<%= encodeURIComponent(cityObj.name) %>" class="text-decoration-none text-dark">
+            <div class="bg-white border rounded-4 p-3 text-center h-100 city-hub-card">
+              <div class="city-icon-circle mx-auto mb-2">
+                <i class="fa-solid fa-city"></i>
+              </div>
+              <h6 class="fw-bold mb-1"><%= cityObj.name %></h6>
+              <small class="text-muted"><%= cityObj.collegeCount %> Campus Hubs</small>
+            </div>
+          </a>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- D. Properties Near Colleges -->
+  <section class="mb-5">
+    <div class="mb-3">
+      <span class="text-danger fw-bold small text-uppercase">Walk To Class</span>
+      <h2 class="fw-bold mb-0">Properties Near Colleges</h2>
+    </div>
+    <div class="row g-3">
+      <% for (const col of colleges.slice(0, 6)) { %>
+        <div class="col-md-6 col-lg-4">
+          <a href="/properties?college=<%= col.slug %>" class="text-decoration-none text-dark">
+            <div class="bg-white border rounded-4 p-3 d-flex align-items-center justify-content-between h-100 campus-link-card">
+              <div class="d-flex align-items-center gap-3">
+                <div class="city-icon-circle flex-shrink-0">
+                  <i class="fa-solid fa-building-columns"></i>
+                </div>
+                <div>
+                  <h6 class="fw-bold mb-0"><%= col.name %></h6>
+                  <small class="text-muted"><%= col.area %></small>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-muted"></i>
+            </div>
+          </a>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- E. How It Works -->
+  <section class="mb-5 bg-white border rounded-4 p-4 p-md-5 shadow-sm">
+    <div class="text-center mb-4">
+      <span class="text-danger fw-bold small text-uppercase">Simple Process</span>
+      <h2 class="fw-bold mb-1">How SmartRent Works</h2>
+      <p class="text-muted mb-0">Designed for both students arriving in a new city and property owners.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="p-3 rounded-4 bg-light h-100">
+          <h5 class="fw-bold mb-3"><i class="fa-solid fa-graduation-cap text-danger me-2"></i>For Students &amp; Tenants</h5>
+          <ol class="ps-3 mb-0 d-grid gap-2 small">
+            <li><strong>Search Near Campus:</strong> Filter by city, college, stay type (PG/Hostel/Room/Flat), and monthly rent without logging in.</li>
+            <li><strong>Compare &amp; Save:</strong> Inspect photos, security deposit, food &amp; Wi-Fi amenities, and bookmark favourites.</li>
+            <li><strong>Book or Visit:</strong> Send a booking/visit request directly to the owner and track approval in your Student Dashboard.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="p-3 rounded-4 bg-light h-100">
+          <h5 class="fw-bold mb-3"><i class="fa-solid fa-building-user text-danger me-2"></i>For Property Owners</h5>
+          <ol class="ps-3 mb-0 d-grid gap-2 small">
+            <li><strong>Register as Owner:</strong> Create your owner account and unlock the Property Owner Console.</li>
+            <li><strong>Publish in Minutes:</strong> Upload photos, pin your GPS location, add rent/deposit/rules, and generate descriptions with AI.</li>
+            <li><strong>Approve Requests:</strong> Review incoming student requests, connect via Call/WhatsApp, and approve bookings.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- F. Why Choose SmartRent? -->
+  <section class="mb-5">
+    <div class="text-center mb-4">
+      <span class="text-danger fw-bold small text-uppercase">Built For Trust</span>
+      <h2 class="fw-bold mb-0">Why Choose SmartRent?</h2>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-3 col-6">
+        <div class="bg-white border rounded-4 p-3 text-center h-100">
+          <i class="fa-solid fa-indian-rupee-sign text-danger fs-3 mb-2"></i>
+          <h6 class="fw-bold">Zero Brokerage</h6>
+          <small class="text-muted">Connect directly with property owners—no middleman fees.</small>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="bg-white border rounded-4 p-3 text-center h-100">
+          <i class="fa-solid fa-route text-danger fs-3 mb-2"></i>
+          <h6 class="fw-bold">Campus Distance</h6>
+          <small class="text-muted">Accurate distance sorting from Medi-Caps, IIT, DAVV, MANIT &amp; more.</small>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="bg-white border rounded-4 p-3 text-center h-100">
+          <i class="fa-solid fa-shield-halved text-danger fs-3 mb-2"></i>
+          <h6 class="fw-bold">Role-Protected</h6>
+          <small class="text-muted">Strict bcrypt security, verified owners, and moderated listings.</small>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="bg-white border rounded-4 p-3 text-center h-100">
+          <i class="fa-solid fa-wand-magic-sparkles text-danger fs-3 mb-2"></i>
+          <h6 class="fw-bold">AI Stay Assistant</h6>
+          <small class="text-muted">Ask in plain English to match stays with your exact budget.</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- G. Testimonials -->
+  <section class="mb-4">
+    <div class="text-center mb-4">
+      <span class="text-danger fw-bold small text-uppercase">Community Stories</span>
+      <h2 class="fw-bold mb-0">Loved by Students &amp; Owners</h2>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="bg-white border rounded-4 p-4 h-100 shadow-sm">
+          <div class="text-danger mb-2">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <p class="small text-muted mb-3">"Moved from Bhopal to Indore for Medi-Caps and found a clean boys PG 200m from campus on my first day—zero broker hassle!"</p>
+          <div class="fw-bold small">Rohan Verma</div>
+          <small class="text-muted">B.Tech Student, Medi-Caps University</small>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="bg-white border rounded-4 p-4 h-100 shadow-sm">
+          <div class="text-danger mb-2">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <p class="small text-muted mb-3">"The Owner Dashboard makes it super easy to manage rooms, toggle availability, and respond to student visit requests on WhatsApp."</p>
+          <div class="fw-bold small">Sunita Patel</div>
+          <small class="text-muted">Hostel Owner, Rau Indore</small>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="bg-white border rounded-4 p-4 h-100 shadow-sm">
+          <div class="text-danger mb-2">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <p class="small text-muted mb-3">"Being able to filter by girls accommodation, food included, and monthly rent saved me hours of calling around in Pune."</p>
+          <div class="fw-bold small">Ananya Deshmukh</div>
+          <small class="text-muted">Student, COEP Pune</small>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

@@ -3,117 +3,33 @@ const Listing = require("../models/listing.js");
 const Booking = require("../models/booking.js");
 const Favourite = require("../models/favourite.js");
 const User = require("../models/user.js");
+const { queryPublicProperties } = require("./listings.js");
 const {
   COLLEGES,
   CITIES,
   STAY_TYPES,
   GENDER_PREFERENCES,
   AMENITY_OPTIONS,
-  findCollege,
-  getListingDistanceKm,
+  FURNISHING_OPTIONS,
 } = require("../utils/colleges.js");
-
-function filterListings({ allListings, q, city, college, stayType, maxPrice }) {
-  const selectedCollege = findCollege(college);
-  const selectedCity = CITIES.includes(city) ? city : selectedCollege ? selectedCollege.city : "";
-  const selectedStayType = STAY_TYPES.includes(stayType) ? stayType : "";
-  const parsedMaxPrice = maxPrice && Number(maxPrice) > 0 ? Number(maxPrice) : null;
-
-  const escapeRegex = (text) => text.replace(/[-\\/\\^$*+?.()|[\]{}]/g, "\\$&");
-
-  let filtered = allListings;
-
-  if (q && q.trim().length > 0) {
-    const regex = new RegExp(escapeRegex(q.trim()), "i");
-    filtered = filtered.filter(
-      (item) =>
-        regex.test(item.title || "") ||
-        regex.test(item.location || "") ||
-        regex.test(item.country || "") ||
-        regex.test(item.nearbyCollege || "") ||
-        regex.test(item.stayType || "") ||
-        regex.test(item.description || "")
-    );
-  }
-
-  if (selectedStayType) {
-    filtered = filtered.filter((item) => item.stayType === selectedStayType);
-  }
-
-  if (parsedMaxPrice != null) {
-    filtered = filtered.filter((item) => item.price != null && item.price <= parsedMaxPrice);
-  }
-
-  if (selectedCity && !selectedCollege) {
-    const cityColleges = COLLEGES.filter((c) => c.city === selectedCity);
-    const cityRegex = new RegExp(escapeRegex(selectedCity), "i");
-    filtered = filtered.filter((item) => {
-      const tagged = findCollege(item.nearbyCollege);
-      if (tagged && tagged.city === selectedCity) return true;
-      if (
-        cityRegex.test(item.location || "") ||
-        cityRegex.test(item.title || "") ||
-        cityRegex.test(item.description || "")
-      ) {
-        return true;
-      }
-      return cityColleges.some((c) => {
-        const d = getListingDistanceKm(item, c);
-        return d != null && d <= 15;
-      });
-    });
-  }
-
-  if (selectedCollege) {
-    filtered = filtered
-      .map((item) => {
-        const distKm = getListingDistanceKm(item, selectedCollege);
-        const haystack = `${item.nearbyCollege || ""} ${item.title || ""} ${item.location || ""} ${item.description || ""}`.toLowerCase();
-        const textMatched =
-          haystack.includes(selectedCollege.name.toLowerCase()) ||
-          haystack.includes(selectedCollege.shortName.toLowerCase()) ||
-          selectedCollege.keywords.some((kw) => haystack.includes(kw));
-        const withinRadius = distKm != null && distKm <= 10;
-        return {
-          ...item,
-          distanceKm: distKm != null ? Number(distKm.toFixed(1)) : null,
-          _collegeMatch: textMatched || withinRadius,
-        };
-      })
-      .filter((item) => item._collegeMatch)
-      .sort((a, b) => {
-        if (a.distanceKm != null && b.distanceKm != null) return a.distanceKm - b.distanceKm;
-        if (a.distanceKm != null) return -1;
-        if (b.distanceKm != null) return 1;
-        return 0;
-      });
-  } else {
-    filtered = filtered.map((item) => {
-      const taggedCollege = findCollege(item.nearbyCollege);
-      const distKm = taggedCollege ? getListingDistanceKm(item, taggedCollege) : null;
-      return {
-        ...item,
-        distanceKm: distKm != null ? Number(distKm.toFixed(1)) : null,
-      };
-    });
-  }
-
-  return {
-    listings: filtered,
-    selectedCity,
-    selectedCollege,
-    selectedCollegeSlug: selectedCollege ? selectedCollege.slug : "",
-    selectedStayType,
-    selectedMaxPrice: parsedMaxPrice,
-  };
-}
 
 module.exports.studentDashboard = async (req, res) => {
   const studentId = req.user._id;
-  const { q, city, college, stayType, maxPrice } = req.query;
+  const { q, city, college, stayType, gender, maxPrice, minPrice, sort } = req.query;
 
-  const [allProperties, favouriteDocs, bookings] = await Promise.all([
-    Listing.find({}).sort({ _id: -1 }).lean(),
+  const [filteredResult, favouriteDocs, bookings] = await Promise.all([
+    queryPublicProperties({
+      q,
+      city,
+      college,
+      stayType,
+      gender,
+      minPrice,
+      maxPrice,
+      sort,
+      page: 1,
+      limit: 30,
+    }),
     Favourite.find({ student: studentId })
       .populate("property")
       .sort({ createdAt: -1 })
@@ -127,20 +43,13 @@ module.exports.studentDashboard = async (req, res) => {
 
   const favouriteProperties = favouriteDocs
     .map((f) => f.property)
-    .filter(Boolean);
+    .filter((p) => p && p.approvalStatus !== "Rejected");
   const favouriteIdSet = new Set(favouriteProperties.map((p) => String(p._id)));
 
-  const filteredResult = filterListings({
-    allListings: allProperties,
-    q,
-    city,
-    college,
-    stayType,
-    maxPrice,
-  });
+  const messages = bookings.filter((b) => (b.message && b.message.trim()) || (b.ownerReply && b.ownerReply.trim()));
 
   const stats = {
-    totalProperties: allProperties.length,
+    totalProperties: filteredResult.totalCount,
     favouritesCount: favouriteProperties.length,
     totalBookings: bookings.length,
     approvedBookings: bookings.filter((b) => b.status === "Approved").length,
@@ -148,20 +57,25 @@ module.exports.studentDashboard = async (req, res) => {
 
   res.render("dashboards/student.ejs", {
     student: req.user,
-    properties: filteredResult.listings,
+    properties: filteredResult.properties,
     favouriteProperties,
     favouriteIdSet,
     bookings,
+    messages,
     stats,
     q: q || "",
     cities: CITIES,
     colleges: COLLEGES,
     stayTypes: STAY_TYPES,
+    genderPreferences: GENDER_PREFERENCES,
     selectedCity: filteredResult.selectedCity,
     selectedCollege: filteredResult.selectedCollege,
     selectedCollegeSlug: filteredResult.selectedCollegeSlug,
     selectedStayType: filteredResult.selectedStayType,
+    selectedGender: filteredResult.selectedGender,
     selectedMaxPrice: filteredResult.selectedMaxPrice,
+    selectedSort: filteredResult.selectedSort,
+    pageTitle: "Student Dashboard - SmartRent",
   });
 };
 
@@ -253,11 +167,16 @@ module.exports.ownerDashboard = async (req, res) => {
     if (r.status === "Pending") countsByListing[key].pending += 1;
   }
 
+  const totalViews = myProperties.reduce((sum, p) => sum + (Number(p.views) || 0), 0);
+  const activeListings = myProperties.filter((p) => p.availability !== false && p.approvalStatus !== "Rejected").length;
+
   const stats = {
     totalProperties: myProperties.length,
+    activeListings,
     totalRequests: incomingRequests.length,
     pendingRequests: incomingRequests.filter((r) => r.status === "Pending").length,
     approvedRequests: incomingRequests.filter((r) => r.status === "Approved").length,
+    totalViews,
   };
 
   res.render("dashboards/owner.ejs", {
@@ -271,6 +190,8 @@ module.exports.ownerDashboard = async (req, res) => {
     stayTypes: STAY_TYPES,
     genderPreferences: GENDER_PREFERENCES,
     amenityOptions: AMENITY_OPTIONS,
+    furnishingOptions: FURNISHING_OPTIONS,
+    pageTitle: "Owner Dashboard - SmartRent",
   });
 };
 

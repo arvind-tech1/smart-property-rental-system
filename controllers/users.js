@@ -2,23 +2,48 @@ const User = require("../models/user.js");
 const { getDashboardPath } = require("../middleware.js");
 const { CITIES, COLLEGES } = require("../utils/colleges.js");
 
+function getSafeReturnTo(candidate, role) {
+  if (!candidate || typeof candidate !== "string") return null;
+  const trimmed = candidate.trim();
+  // Only allow relative internal paths, never protocol-relative // or external URLs
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
+  if (role === "student" && (trimmed.startsWith("/owner") || trimmed.startsWith("/admin"))) return null;
+  if (role === "owner" && (trimmed.startsWith("/student") || trimmed.startsWith("/admin"))) return null;
+  if (role === "admin" && (trimmed.startsWith("/student") || trimmed.startsWith("/owner"))) return null;
+  return trimmed;
+}
+
 module.exports.renderSignupForm = (req, res) => {
   if (req.isAuthenticated()) {
     return res.redirect(getDashboardPath(req.user));
   }
-  res.render("users/signup.ejs", { cities: CITIES, colleges: COLLEGES });
+  const returnTo = getSafeReturnTo(req.query.returnTo || req.session.returnTo, "student") || "";
+  res.render("users/signup.ejs", {
+    cities: CITIES,
+    colleges: COLLEGES,
+    returnTo,
+    pageTitle: "Register - SmartRent",
+    metaDescription: "Create a Student or Property Owner account on SmartRent.",
+  });
 };
 
 module.exports.renderLoginForm = (req, res) => {
   if (req.isAuthenticated()) {
     return res.redirect(getDashboardPath(req.user));
   }
-  res.render("users/login.ejs");
+  const returnTo = getSafeReturnTo(req.query.returnTo || req.session.returnTo, "student") || "";
+  res.render("users/login.ejs", {
+    returnTo,
+    pageTitle: "Login - SmartRent",
+    metaDescription: "Sign in to your SmartRent Student, Owner, or Admin account.",
+  });
 };
 
 module.exports.registerUser = async (req, res, next) => {
   try {
+    const requestedReturnTo = req.body.returnTo;
     const { role, fullName, username, email, phone, password, city, collegeName } = req.body;
+    // Public registration strictly permits student or owner only (never admin)
     const normalizedRole = role === "owner" ? "owner" : "student";
 
     const existing = await User.findOne({
@@ -55,9 +80,11 @@ module.exports.registerUser = async (req, res, next) => {
         "success",
         normalizedRole === "owner"
           ? `Welcome, ${newUser.fullName || newUser.username}! Your Owner Dashboard is ready.`
-          : `Welcome, ${newUser.fullName || newUser.username}! Explore stays near your campus.`
+          : `Welcome, ${newUser.fullName || newUser.username}! Your Student account is active.`
       );
-      return res.redirect(getDashboardPath(newUser));
+      const safeReturn = getSafeReturnTo(requestedReturnTo || req.session.returnTo, normalizedRole);
+      delete req.session.returnTo;
+      return res.redirect(safeReturn || getDashboardPath(newUser));
     });
   } catch (err) {
     if (err.code === 11000) {
@@ -71,19 +98,39 @@ module.exports.registerUser = async (req, res, next) => {
 };
 
 module.exports.loginUser = async (req, res) => {
+  if (req.user && req.user.isSuspended) {
+    return req.logout(() => {
+      req.flash("error", "Your account has been suspended by an administrator.");
+      res.redirect("/login");
+    });
+  }
+
   req.flash("success", `Welcome back, ${req.user.fullName || "@" + req.user.username}!`);
   const dashboard = getDashboardPath(req.user);
-  const returnTo = res.locals.returnTo;
+  const candidate = req.body.returnTo || res.locals.returnTo;
+  const safeReturn = getSafeReturnTo(candidate, req.user.role);
+  return res.redirect(safeReturn || dashboard);
+};
 
-  // Never redirect a user into the opposite role's restricted dashboard
-  if (
-    returnTo &&
-    !(req.user.role === "student" && returnTo.startsWith("/owner")) &&
-    !(req.user.role === "owner" && returnTo.startsWith("/student"))
-  ) {
-    return res.redirect(returnTo);
+module.exports.changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  const user = await User.findById(req.user._id);
+  if (!user) {
+    req.flash("error", "Account not found.");
+    return res.redirect("/login");
   }
-  return res.redirect(dashboard);
+
+  const isMatch = await user.verifyPassword(currentPassword);
+  if (!isMatch) {
+    req.flash("error", "Current password is incorrect.");
+    return res.redirect(getDashboardPath(user) + "#profile");
+  }
+
+  await user.setPasswordBcrypt(newPassword);
+  await user.save();
+
+  req.flash("success", "Password updated successfully.");
+  return res.redirect(getDashboardPath(user) + "#profile");
 };
 
 module.exports.logoutUser = (req, res) => {
@@ -93,6 +140,6 @@ module.exports.logoutUser = (req, res) => {
       return res.redirect("/listings");
     }
     req.flash("success", "You have been logged out.");
-    res.redirect("/listings");
+    res.redirect("/");
   });
 };

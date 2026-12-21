@@ -6,59 +6,69 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
       <div>
         <div class="auth-pill mb-2">
-          <i class="fa-solid fa-building-user me-1"></i> Property Owner Console
+          <i class="fa-solid fa-building-user me-1"></i> Property Owner Dashboard
         </div>
         <h2 class="fw-bold mb-1">Welcome, <%= owner.fullName || '@' + owner.username %></h2>
         <p class="opacity-75 mb-0">
-          <i class="fa-solid fa-location-dot me-1"></i><%= owner.city || 'India' %> &bull; Manage listings, upload photos, and respond to student booking requests.
+          <i class="fa-solid fa-location-dot me-1"></i><%= owner.city || 'India' %>
+          <% if (owner.isVerified) { %>
+            &bull; <span class="badge text-bg-success ms-1">Verified Owner</span>
+          <% } %>
         </p>
       </div>
       <div class="d-flex flex-wrap gap-2">
-        <a href="#properties" class="btn btn-light btn-sm fw-semibold px-3 py-2 rounded-pill">My Properties (<%= stats.totalProperties %>)</a>
-        <a href="#requests" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">Requests (<%= stats.pendingRequests %> Pending)</a>
+        <a href="#properties" class="btn btn-light btn-sm fw-semibold px-3 py-2 rounded-pill">Manage Properties (<%= stats.totalProperties %>)</a>
+        <a href="#requests" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">Bookings (<%= stats.pendingRequests %> Pending)</a>
         <a href="#add-property" class="btn btn-danger btn-sm fw-semibold px-3 py-2 rounded-pill">+ Add Property</a>
         <a href="#profile" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">Profile</a>
+        <a href="/logout" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">Logout</a>
       </div>
     </div>
 
     <div class="row g-3 mt-3">
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-2">
         <div class="owner-stat-tile">
           <div class="stat-value text-white"><%= stats.totalProperties %></div>
-          <div class="stat-label text-white-50">Listed Properties</div>
+          <div class="stat-label text-white-50">Total Properties</div>
         </div>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-2">
         <div class="owner-stat-tile">
-          <div class="stat-value text-white"><%= stats.totalRequests %></div>
-          <div class="stat-label text-white-50">Total Inquiries</div>
+          <div class="stat-value text-success"><%= stats.activeListings %></div>
+          <div class="stat-label text-white-50">Active Listings</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="owner-stat-tile">
           <div class="stat-value text-warning"><%= stats.pendingRequests %></div>
-          <div class="stat-label text-white-50">Pending Action</div>
+          <div class="stat-label text-white-50">Pending Requests</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="owner-stat-tile">
           <div class="stat-value text-info"><%= stats.approvedRequests %></div>
-          <div class="stat-label text-white-50">Approved Stays</div>
+          <div class="stat-label text-white-50">Approved Bookings</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-2">
+        <div class="owner-stat-tile">
+          <div class="stat-value text-white"><%= stats.totalViews %></div>
+          <div class="stat-label text-white-50">Property Views</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- My Properties Table -->
+  <!-- Manage Properties Table -->
   <section id="properties" class="mb-5">
     <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <h4 class="fw-bold mb-0"><i class="fa-solid fa-building text-danger me-2"></i>My Listed Properties (<%= myProperties.length %>)</h4>
-        <a href="/listings/new" class="btn btn-sm btn-dark add-btn">+ Full Add Form</a>
+        <h4 class="fw-bold mb-0"><i class="fa-solid fa-building text-danger me-2"></i>My Properties (<%= myProperties.length %>)</h4>
+        <a href="/properties/new" class="btn btn-sm btn-dark add-btn">+ Dedicated Add Form</a>
       </div>
 
       <% if (myProperties.length === 0) { %>
-        <p class="text-muted mb-0">You haven't added any properties yet. Use the <strong>Add New Property</strong> section below to publish your first room, PG, or hostel.</p>
+        <p class="text-muted mb-0">You haven't added any properties yet. Use the <strong>Add Property</strong> form below.</p>
       <% } else { %>
         <div class="table-responsive">
           <table class="table align-middle mb-0">
@@ -66,8 +76,9 @@
               <tr>
                 <th>Property</th>
                 <th>Type</th>
-                <th>Nearby College</th>
-                <th>Rent / Month</th>
+                <th>Rent / Deposit</th>
+                <th>Views</th>
+                <th>Status</th>
                 <th>Inquiries</th>
                 <th>Actions</th>
               </tr>
@@ -84,14 +95,25 @@
                     <div class="d-flex align-items-center gap-2">
                       <img src="<%= thumb %>" alt="<%= prop.title %>" class="rounded" style="width: 56px; height: 42px; object-fit: cover;">
                       <div>
-                        <a href="/listings/<%= prop._id %>" class="fw-bold text-decoration-none text-dark"><%= prop.title %></a>
-                        <div class="small text-muted"><%= prop.location %></div>
+                        <a href="/properties/<%= prop._id %>" class="fw-bold text-decoration-none text-dark"><%= prop.title %></a>
+                        <div class="small text-muted"><%= prop.location %><%= prop.nearbyCollege ? ' • ' + prop.nearbyCollege : '' %></div>
                       </div>
                     </div>
                   </td>
                   <td><span class="badge text-bg-dark"><%= prop.stayType || 'Stay' %></span></td>
-                  <td class="small"><%= prop.nearbyCollege || '—' %></td>
-                  <td class="fw-semibold text-danger">&#8377; <%= prop.price != null ? prop.price.toLocaleString('en-IN') : 'N/A' %></td>
+                  <td class="small">
+                    <strong class="text-danger">&#8377; <%= prop.price != null ? prop.price.toLocaleString('en-IN') : 'N/A' %></strong>/mo<br>
+                    <span class="text-muted">Dep: &#8377;<%= (prop.securityDeposit || 0).toLocaleString('en-IN') %></span>
+                  </td>
+                  <td class="small fw-semibold"><%= prop.views || 0 %></td>
+                  <td>
+                    <span class="badge <%= prop.availability === false ? 'text-bg-secondary' : 'text-bg-success' %>">
+                      <%= prop.availability === false ? 'Unavailable' : 'Available' %>
+                    </span>
+                    <% if (prop.approvalStatus === 'Rejected') { %>
+                      <span class="badge text-bg-danger">Rejected</span>
+                    <% } %>
+                  </td>
                   <td>
                     <span class="badge text-bg-light border text-dark"><%= counts.total %> total</span>
                     <% if (counts.pending > 0) { %>
@@ -99,11 +121,16 @@
                     <% } %>
                   </td>
                   <td>
-                    <div class="d-flex gap-1">
-                      <a href="/listings/<%= prop._id %>" class="btn btn-sm btn-outline-dark">View</a>
-                      <a href="/listings/<%= prop._id %>/edit" class="btn btn-sm btn-dark edit-btn">Edit</a>
-                      <form method="POST" action="/listings/<%= prop._id %>?_method=DELETE">
-                        <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this listing permanently?')">Delete</button>
+                    <div class="d-flex flex-wrap gap-1">
+                      <form method="POST" action="/properties/<%= prop._id %>/availability?_method=PATCH">
+                        <button class="btn btn-sm btn-outline-secondary" title="Toggle Availability">
+                          <%= prop.availability === false ? 'Mark Available' : 'Mark Occupied' %>
+                        </button>
+                      </form>
+                      <a href="/properties/<%= prop._id %>" class="btn btn-sm btn-outline-dark">View</a>
+                      <a href="/properties/<%= prop._id %>/edit" class="btn btn-sm btn-dark edit-btn">Edit</a>
+                      <form method="POST" action="/properties/<%= prop._id %>?_method=DELETE">
+                        <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this property permanently?')">Delete</button>
                       </form>
                     </div>
                   </td>
@@ -116,10 +143,10 @@
     </div>
   </section>
 
-  <!-- Incoming Student Booking Requests -->
+  <!-- Booking Management -->
   <section id="requests" class="mb-5">
     <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
-      <h4 class="fw-bold mb-3"><i class="fa-solid fa-inbox text-danger me-2"></i>Incoming Student Booking Requests (<%= incomingRequests.length %>)</h4>
+      <h4 class="fw-bold mb-3"><i class="fa-solid fa-inbox text-danger me-2"></i>Student Booking &amp; Visit Requests (<%= incomingRequests.length %>)</h4>
       <% if (incomingRequests.length === 0) { %>
         <p class="text-muted mb-0">No student booking or visit requests received yet.</p>
       <% } else { %>
@@ -129,7 +156,7 @@
               <tr>
                 <th>Student &amp; Contact</th>
                 <th>Property</th>
-                <th>Request</th>
+                <th>Type</th>
                 <th>Move-in / Stay</th>
                 <th>Status</th>
                 <th>Action</th>
@@ -162,7 +189,7 @@
                   </td>
                   <td>
                     <% if (reqItem.listing) { %>
-                      <a href="/listings/<%= reqItem.listing._id %>" class="fw-semibold text-decoration-none text-dark"><%= reqItem.listing.title %></a>
+                      <a href="/properties/<%= reqItem.listing._id %>" class="fw-semibold text-decoration-none text-dark"><%= reqItem.listing.title %></a>
                       <% if (reqItem.message) { %>
                         <div class="small text-muted mt-1">"<%= reqItem.message %>"</div>
                       <% } %>
@@ -176,7 +203,7 @@
                     <span class="text-muted"><%= reqItem.durationMonths %> month(s)</span>
                   </td>
                   <td>
-                    <span class="badge <%= reqItem.status === 'Approved' ? 'text-bg-success' : reqItem.status === 'Declined' ? 'text-bg-danger' : reqItem.status === 'Cancelled' ? 'text-bg-secondary' : 'text-bg-warning' %>">
+                    <span class="badge <%= reqItem.status === 'Approved' ? 'text-bg-success' : reqItem.status === 'Completed' ? 'text-bg-primary' : (reqItem.status === 'Rejected' || reqItem.status === 'Declined') ? 'text-bg-danger' : reqItem.status === 'Cancelled' ? 'text-bg-secondary' : 'text-bg-warning' %>">
                       <%= reqItem.status %>
                     </span>
                   </td>
@@ -193,8 +220,13 @@
                           <button class="btn btn-sm btn-success">Approve</button>
                         </form>
                         <form method="POST" action="/bookings/<%= reqItem._id %>/status?_method=PATCH">
-                          <input type="hidden" name="status" value="Declined">
+                          <input type="hidden" name="status" value="Rejected">
                           <button class="btn btn-sm btn-outline-danger">Reject</button>
+                        </form>
+                      <% } else if (reqItem.status === 'Approved') { %>
+                        <form method="POST" action="/bookings/<%= reqItem._id %>/status?_method=PATCH">
+                          <input type="hidden" name="status" value="Completed">
+                          <button class="btn btn-sm btn-outline-primary">Mark Completed</button>
                         </form>
                       <% } %>
                     </div>
@@ -208,21 +240,21 @@
     </div>
   </section>
 
-  <!-- Inline Add New Property -->
+  <!-- Add New Property -->
   <section id="add-property" class="mb-5">
     <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
       <h4 class="fw-bold mb-1"><i class="fa-solid fa-plus-circle text-danger me-2"></i>Add New Property</h4>
-      <p class="text-muted small mb-3">Upload images, pin the nearby college, and publish directly to student search.</p>
+      <p class="text-muted small mb-3">Publish a PG, Hostel, Room, or Flat with multiple photos, deposit, furnishing, and GPS location.</p>
 
-      <form method="POST" action="/listings" novalidate class="needs-validation" enctype="multipart/form-data">
+      <form method="POST" action="/properties" novalidate class="needs-validation" enctype="multipart/form-data">
         <div class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label small fw-semibold">Property Title</label>
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Property Name</label>
             <input name="listing[title]" placeholder="e.g., Sunrise Boys PG near Medi-Caps" type="text" class="form-control" required>
-            <div class="invalid-feedback">Please enter a title.</div>
+            <div class="invalid-feedback">Please enter a property name.</div>
           </div>
           <div class="col-md-3">
-            <label class="form-label small fw-semibold">Stay Type</label>
+            <label class="form-label small fw-semibold">Property Type</label>
             <select name="listing[stayType]" class="form-select">
               <option value="">-- Select --</option>
               <% for (const st of stayTypes) { %>
@@ -230,13 +262,17 @@
               <% } %>
             </select>
           </div>
-          <div class="col-md-3">
-            <label class="form-label small fw-semibold">Preferred For</label>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Gender Preference</label>
             <select name="listing[genderPreference]" class="form-select">
               <% for (const gp of genderPreferences) { %>
                 <option value="<%= gp %>"><%= gp %></option>
               <% } %>
             </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Available Rooms</label>
+            <input name="listing[availableRooms]" type="number" min="0" value="2" class="form-control">
           </div>
 
           <div class="col-md-4">
@@ -252,13 +288,30 @@
               <% } %>
             </select>
           </div>
-          <div class="col-md-3">
+          <div class="col-md-2">
             <label class="form-label small fw-semibold">Monthly Rent (&#8377;)</label>
             <input name="listing[price]" type="number" min="0" placeholder="6500" class="form-control" required>
           </div>
-          <div class="col-md-3">
-            <label class="form-label small fw-semibold">Area / City</label>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Security Deposit (&#8377;)</label>
+            <input name="listing[securityDeposit]" type="number" min="0" value="0" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Furnishing</label>
+            <select name="listing[furnishing]" class="form-select">
+              <% for (const fOpt of furnishingOptions) { %>
+                <option value="<%= fOpt %>"><%= fOpt %></option>
+              <% } %>
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">City / Locality</label>
             <input id="locationInput" name="listing[location]" value="<%= owner.city || '' %>" placeholder="e.g., Rau, Indore" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Full Street Address</label>
+            <input name="listing[address]" placeholder="House/Plot No., Landmark, Road" class="form-control">
           </div>
           <div class="col-md-2">
             <label class="form-label small fw-semibold">Country</label>
@@ -277,8 +330,8 @@
           </div>
 
           <div class="col-md-4">
-            <label class="form-label small fw-semibold">Upload Property Image</label>
-            <input id="imageInput" name="listing[image]" type="file" class="form-control" accept="image/*">
+            <label class="form-label small fw-semibold">Property Images (Up to 5)</label>
+            <input id="imageInput" name="listing[images]" type="file" class="form-control" accept="image/*" multiple>
             <div id="imagePreview" class="mt-2" style="display:none;">
               <small id="fileName" class="text-muted d-block"></small>
               <img id="previewImg" src="" alt="Preview" class="img-fluid rounded" style="max-height: 110px;">
@@ -293,8 +346,8 @@
             <input name="listing[contactEmail]" value="<%= owner.email || '' %>" type="email" class="form-control" placeholder="owner@example.com">
           </div>
 
-          <div class="col-12">
-            <label class="form-label small fw-semibold d-block">Amenities</label>
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold d-block">Facilities</label>
             <div class="d-flex flex-wrap gap-3">
               <% for (const am of amenityOptions) { %>
                 <div class="form-check">
@@ -303,6 +356,21 @@
                 </div>
               <% } %>
             </div>
+          </div>
+          <div class="col-md-4 d-flex align-items-center gap-4 pt-md-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="listing[foodAvailable]" value="true" id="ownerFoodAvail">
+              <label class="form-check-label small fw-semibold" for="ownerFoodAvail">Food Available</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="listing[availability]" value="true" id="ownerAvailNow" checked>
+              <label class="form-check-label small fw-semibold" for="ownerAvailNow">Available Now</label>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small fw-semibold">House Rules &amp; Regulations (Optional)</label>
+            <input name="listing[rules]" type="text" class="form-control" placeholder="e.g., Gate closes at 10:30 PM, No smoking">
           </div>
 
           <div class="col-12">
@@ -345,35 +413,60 @@
     </div>
   </section>
 
-  <!-- Manage Owner Profile -->
+  <!-- Profile & Password Management -->
   <section id="profile">
-    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
-      <h4 class="fw-bold mb-3"><i class="fa-regular fa-user text-danger me-2"></i>Manage Owner Profile</h4>
-      <form method="POST" action="/owner/profile" class="row g-3 needs-validation" novalidate>
-        <div class="col-md-4">
-          <label class="form-label small fw-semibold">Full Name</label>
-          <input type="text" name="fullName" value="<%= owner.fullName || '' %>" class="form-control" required minlength="2">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm h-100">
+          <h4 class="fw-bold mb-3"><i class="fa-regular fa-user text-danger me-2"></i>Manage Owner Profile</h4>
+          <form method="POST" action="/owner/profile" class="row g-3 needs-validation" novalidate>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Full Name</label>
+              <input type="text" name="fullName" value="<%= owner.fullName || '' %>" class="form-control" required minlength="2">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Phone / WhatsApp</label>
+              <input type="tel" name="phone" value="<%= owner.phone || '' %>" class="form-control" required minlength="7">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">City</label>
+              <input type="text" name="city" value="<%= owner.city || '' %>" class="form-control" required minlength="2">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Username</label>
+              <input type="text" value="<%= owner.username %>" class="form-control bg-light" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email</label>
+              <input type="text" value="<%= owner.email %>" class="form-control bg-light" disabled>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-dark add-btn px-4">Save Profile</button>
+            </div>
+          </form>
         </div>
-        <div class="col-md-4">
-          <label class="form-label small fw-semibold">Phone / WhatsApp</label>
-          <input type="tel" name="phone" value="<%= owner.phone || '' %>" class="form-control" required minlength="7">
+      </div>
+
+      <div class="col-lg-5">
+        <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm h-100">
+          <h4 class="fw-bold mb-3"><i class="fa-solid fa-key text-danger me-2"></i>Change Password</h4>
+          <form method="POST" action="/account/password" class="needs-validation" novalidate>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Current Password</label>
+              <input type="password" name="currentPassword" class="form-control" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">New Password</label>
+              <input type="password" name="newPassword" class="form-control" required minlength="6">
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Confirm New Password</label>
+              <input type="password" name="confirmPassword" class="form-control" required minlength="6">
+            </div>
+            <button type="submit" class="btn btn-outline-dark px-4">Update Password</button>
+          </form>
         </div>
-        <div class="col-md-4">
-          <label class="form-label small fw-semibold">City</label>
-          <input type="text" name="city" value="<%= owner.city || '' %>" class="form-control" required minlength="2">
-        </div>
-        <div class="col-md-6">
-          <label class="form-label small fw-semibold">Username</label>
-          <input type="text" value="<%= owner.username %>" class="form-control bg-light" disabled>
-        </div>
-        <div class="col-md-6">
-          <label class="form-label small fw-semibold">Email</label>
-          <input type="text" value="<%= owner.email %>" class="form-control bg-light" disabled>
-        </div>
-        <div class="col-12">
-          <button type="submit" class="btn btn-dark add-btn px-4">Save Profile</button>
-        </div>
-      </form>
+      </div>
     </div>
   </section>
 </div>

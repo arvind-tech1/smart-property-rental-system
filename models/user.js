@@ -25,7 +25,7 @@ const UserSchema = new Schema({
   },
   role: {
     type: String,
-    enum: ["student", "owner"],
+    enum: ["student", "owner", "admin"],
     default: "student",
   },
   city: {
@@ -37,6 +37,18 @@ const UserSchema = new Schema({
     type: String,
     trim: true,
     default: "",
+  },
+  isVerified: {
+    type: Boolean,
+    default: false,
+  },
+  isReported: {
+    type: Boolean,
+    default: false,
+  },
+  isSuspended: {
+    type: Boolean,
+    default: false,
   },
   passwordHash: {
     type: String,

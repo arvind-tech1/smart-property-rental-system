@@ -1,0 +1,38 @@
+<!-- Shared Login / Register Modal for Unauthenticated Visitors -->
+<div class="modal fade" id="authPromptModal" tabindex="-1" aria-labelledby="authPromptModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold" id="authPromptModalLabel">
+          <i class="fa-solid fa-lock text-danger me-2"></i>Sign in to Continue
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body pt-2">
+        <p class="text-muted small mb-3" id="authPromptText">
+          Please log in or create a free Student account to book stays, schedule visits, contact owners, or save favourites. You'll be redirected right back here.
+        </p>
+
+        <form action="/login" method="POST" class="needs-validation mb-3" novalidate>
+          <input type="hidden" name="returnTo" id="modalReturnTo" value="">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Username</label>
+            <input type="text" name="username" class="form-control" placeholder="Enter your username" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold mb-1">Password</label>
+            <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+          </div>
+          <button type="submit" class="btn btn-dark add-btn w-100 fw-semibold">Log In &amp; Continue</button>
+        </form>
+
+        <div class="text-center border-top pt-3">
+          <span class="small text-muted d-block mb-2">New to SmartRent?</span>
+          <a href="/signup" id="modalSignupLink" class="btn btn-outline-dark w-100 fw-semibold">
+            Register as Student / Tenant
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

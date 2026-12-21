@@ -148,8 +148,9 @@ const COLLEGES = [
 
 const CITIES = [...new Set(COLLEGES.map((c) => c.city))];
 const STAY_TYPES = ["Room", "PG", "Hostel", "Flat / Apartment"];
-const GENDER_PREFERENCES = ["Any", "Boys", "Girls", "Co-ed"];
+const GENDER_PREFERENCES = ["Any", "Boys", "Girls", "Unisex", "Co-ed"];
 const AMENITY_OPTIONS = ["WiFi", "Food / Mess", "AC", "Laundry", "Parking", "24x7 Security"];
+const FURNISHING_OPTIONS = ["Fully Furnished", "Semi-Furnished", "Unfurnished"];
 
 function findCollege(value) {
   if (!value) return null;
@@ -192,6 +193,7 @@ module.exports = {
   STAY_TYPES,
   GENDER_PREFERENCES,
   AMENITY_OPTIONS,
+  FURNISHING_OPTIONS,
   findCollege,
   haversineKm,
   getListingDistanceKm,

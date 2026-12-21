@@ -9,10 +9,13 @@ const {
   signupSchema,
   studentProfileSchema,
   ownerProfileSchema,
+  changePasswordSchema,
 } = require("./schema.js");
 
 function getDashboardPath(user) {
-  return user && user.role === "owner" ? "/owner/dashboard" : "/student/dashboard";
+  if (user && user.role === "admin") return "/admin/dashboard";
+  if (user && user.role === "owner") return "/owner/dashboard";
+  return "/student/dashboard";
 }
 module.exports.getDashboardPath = getDashboardPath;
 
@@ -26,6 +29,12 @@ module.exports.isLoggedIn = (req, res, next) => {
     }
     req.flash("error", "You must be signed in to do that.");
     return res.redirect("/login");
+  }
+  if (req.user && req.user.isSuspended) {
+    return req.logout(() => {
+      req.flash("error", "Your account has been suspended by an administrator.");
+      res.redirect("/login");
+    });
   }
   next();
 };
@@ -49,7 +58,9 @@ function requireRole(...allowedRoles) {
       return res.redirect("/login");
     }
 
-    const userRole = req.user.role === "owner" ? "owner" : "student";
+    const userRole = ["admin", "owner", "student"].includes(req.user.role)
+      ? req.user.role
+      : "student";
     if (!allowedRoles.includes(userRole)) {
       if (req.originalUrl.startsWith("/api/") || req.xhr) {
         return res.status(403).json({ error: "Forbidden: insufficient role permissions." });
@@ -68,6 +79,7 @@ function requireRole(...allowedRoles) {
 module.exports.requireRole = requireRole;
 module.exports.isStudent = requireRole("student");
 module.exports.isOwnerRole = requireRole("owner");
+module.exports.isAdmin = requireRole("admin");
 
 module.exports.isOwner = async (req, res, next) => {
   const { id } = req.params;
@@ -171,6 +183,17 @@ module.exports.validateOwnerProfile = (req, res, next) => {
     const errMsg = error.details.map((el) => el.message).join(", ");
     req.flash("error", errMsg);
     return res.redirect("/owner/dashboard#profile");
+  }
+  req.body = value;
+  next();
+};
+
+module.exports.validatePasswordChange = (req, res, next) => {
+  const { error, value } = changePasswordSchema.validate(req.body);
+  if (error) {
+    const errMsg = error.details.map((el) => el.message).join(", ");
+    req.flash("error", errMsg);
+    return res.redirect(getDashboardPath(req.user) + "#profile");
   }
   req.body = value;
   next();

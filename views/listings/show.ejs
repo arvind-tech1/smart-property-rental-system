@@ -3,234 +3,389 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <%
   const hasCoords = listing.geometry && Array.isArray(listing.geometry.coordinates) && listing.geometry.coordinates.length === 2 && Number.isFinite(Number(listing.geometry.coordinates[0])) && Number.isFinite(Number(listing.geometry.coordinates[1]));
-  const _defaultImage = 'https://images.unsplash.com/photo-1625505826533-5c80aca7d157?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGdvYXxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60';
-  const imgSrc = listing && listing.image ? (typeof listing.image === 'string' ? listing.image : (listing.image.url || _defaultImage)) : _defaultImage;
   const isOwnerUser = currentUser && listing.owner && currentUser._id.equals(listing.owner._id);
   const rawPhone = listing.contactPhone || '';
   const digitsOnly = rawPhone.replace(/\D/g, '');
   const waNumber = digitsOnly.length === 10 ? '91' + digitsOnly : digitsOnly;
-  const ownerEmail = listing.contactEmail || (listing.owner && listing.owner.email) || '';
+  const ownerEmail = listing.contactEmail || '';
+  const actionUrlBase = `/properties/${listing._id}`;
 %>
-<div class="row mt-4">
-  <div class="col-lg-8 offset-lg-2">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-      <div>
-        <h2 class="fw-bold mb-1"><%= listing.title %></h2>
-        <p class="text-muted mb-0">
-          <i class="fa-solid fa-location-dot text-danger me-1"></i>
-          <%= listing.location %><%= listing.country ? ', ' + listing.country : '' %>
-          <% if (listing.nearbyCollege) { %>
-            &bull; <i class="fa-solid fa-graduation-cap text-danger ms-1 me-1"></i>
-            Near <strong><%= listing.nearbyCollege %></strong>
-            <% if (distanceKm != null) { %>
-              (~<%= distanceKm %> km away)
-            <% } %>
-          <% } %>
-        </p>
-      </div>
-      <div class="d-flex flex-wrap align-items-center gap-2">
-        <% if (listing.stayType) { %>
-          <span class="badge rounded-pill text-bg-dark px-3 py-2"><%= listing.stayType %></span>
-        <% } %>
-        <% if (listing.genderPreference) { %>
-          <span class="badge rounded-pill text-bg-secondary px-3 py-2"><%= listing.genderPreference %></span>
-        <% } %>
-        <% if (currentUser && currentUser.role === 'student') { %>
-          <form method="POST" action="/student/favourites/<%= listing._id %>">
-            <button type="submit" class="btn btn-sm <%= typeof isFavourited !== 'undefined' && isFavourited ? 'btn-danger' : 'btn-outline-danger' %> rounded-pill px-3">
-              <i class="<%= typeof isFavourited !== 'undefined' && isFavourited ? 'fa-solid' : 'fa-regular' %> fa-heart me-1"></i>
-              <%= typeof isFavourited !== 'undefined' && isFavourited ? 'Saved' : 'Save Favourite' %>
-            </button>
-          </form>
-        <% } %>
-      </div>
-    </div>
 
-    <div class="card show-card listing-card overflow-hidden mb-4">
-      <img src="<%= imgSrc %>" class="card-img-top show-img" alt="listing_image">
-      <div class="card-body p-4">
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-          <span class="text-muted small">Hosted by <strong>@<%= listing.owner ? listing.owner.username : 'Unknown' %></strong></span>
-          <h4 class="fw-bold text-danger mb-0">
-            &#8377; <%= listing.price != null ? listing.price.toLocaleString("en-IN") : "Price not available" %>
-            <% if (listing.price != null) { %><span class="text-muted fs-6 fw-normal">/ month</span><% } %>
-          </h4>
+<div class="container my-4">
+  <div class="row">
+    <div class="col-lg-10 offset-lg-1">
+      <!-- Title & Badges Header -->
+      <div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+        <div>
+          <nav aria-label="breadcrumb" class="mb-1">
+            <ol class="breadcrumb small mb-0">
+              <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Home</a></li>
+              <li class="breadcrumb-item"><a href="/properties" class="text-decoration-none">Properties</a></li>
+              <li class="breadcrumb-item active" aria-current="page"><%= listing.title %></li>
+            </ol>
+          </nav>
+          <h2 class="fw-bold mb-1"><%= listing.title %></h2>
+          <p class="text-muted mb-0">
+            <i class="fa-solid fa-location-dot text-danger me-1"></i>
+            <%= listing.address ? listing.address + ', ' : '' %><%= listing.location %><%= listing.country ? ', ' + listing.country : '' %>
+            <% if (listing.nearbyCollege) { %>
+              &bull; <i class="fa-solid fa-graduation-cap text-danger ms-1 me-1"></i>
+              Near <strong><%= listing.nearbyCollege %></strong>
+              <% if (distanceKm != null) { %> (~<%= distanceKm %> km)<% } %>
+            <% } %>
+          </p>
         </div>
 
-        <p class="card-text mb-3"><%= listing.description %></p>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="badge rounded-pill <%= listing.availability === false ? 'text-bg-secondary' : 'text-bg-success' %> px-3 py-2">
+            <%= listing.availability === false ? 'Occupied' : 'Available Now' %>
+          </span>
+          <% if (listing.stayType) { %>
+            <span class="badge rounded-pill text-bg-dark px-3 py-2"><%= listing.stayType %></span>
+          <% } %>
+          <% if (listing.genderPreference) { %>
+            <span class="badge rounded-pill text-bg-secondary px-3 py-2"><%= listing.genderPreference %></span>
+          <% } %>
+          <% if (avgRating) { %>
+            <span class="badge rounded-pill text-bg-light border text-dark px-3 py-2">
+              <i class="fa-solid fa-star text-warning me-1"></i><%= avgRating %> (<%= reviewCount %>)
+            </span>
+          <% } %>
+        </div>
+      </div>
 
-        <% if (Array.isArray(listing.amenities) && listing.amenities.length > 0) { %>
-          <div class="mb-3">
-            <h6 class="fw-bold small text-uppercase text-muted mb-2">Included Amenities</h6>
-            <div class="d-flex flex-wrap gap-2">
-              <% for (const am of listing.amenities) { %>
-                <span class="amenity-chip px-3 py-1"><%= am %></span>
+      <!-- Property Image Gallery -->
+      <div class="card border-0 rounded-4 overflow-hidden shadow-sm mb-4 bg-white">
+        <div id="propertyGalleryCarousel" class="carousel slide" data-bs-ride="false">
+          <div class="carousel-inner">
+            <% galleryImages.forEach((imgUrl, idx) => { %>
+              <div class="carousel-item <%= idx === 0 ? 'active' : '' %>">
+                <img src="<%= imgUrl %>" class="d-block w-100 show-img" alt="<%= listing.title %> photo <%= idx + 1 %>" style="max-height: 440px; object-fit: cover;">
+              </div>
+            <% }) %>
+          </div>
+          <% if (galleryImages.length > 1) { %>
+            <button class="carousel-control-prev" type="button" data-bs-target="#propertyGalleryCarousel" data-bs-slide="prev">
+              <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#propertyGalleryCarousel" data-bs-slide="next">
+              <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            </button>
+          <% } %>
+        </div>
+        <% if (galleryImages.length > 1) { %>
+          <div class="d-flex gap-2 p-2 bg-light overflow-auto">
+            <% galleryImages.forEach((imgUrl, idx) => { %>
+              <img src="<%= imgUrl %>" data-bs-target="#propertyGalleryCarousel" data-bs-slide-to="<%= idx %>"
+                class="rounded cursor-pointer border" style="width: 84px; height: 56px; object-fit: cover; cursor: pointer;" alt="Thumbnail <%= idx + 1 %>">
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Quick Action Bar -->
+      <div class="bg-white border rounded-4 p-3 shadow-sm mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <span class="small text-muted d-block">Monthly Rent</span>
+          <h3 class="fw-bold text-danger mb-0">
+            &#8377; <%= listing.price != null ? listing.price.toLocaleString("en-IN") : "N/A" %>
+            <span class="text-muted fs-6 fw-normal">/ month</span>
+          </h3>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <% if (!currentUser) { %>
+            <button type="button" class="btn btn-dark add-btn px-3 open-auth-modal" data-return-to="<%= actionUrlBase %>?action=book">
+              <i class="fa-solid fa-calendar-check me-1"></i>Book Now
+            </button>
+            <button type="button" class="btn btn-outline-dark px-3 open-auth-modal" data-return-to="<%= actionUrlBase %>?action=visit">
+              <i class="fa-regular fa-clock me-1"></i>Schedule Visit
+            </button>
+            <button type="button" class="btn btn-outline-success px-3 open-auth-modal" data-return-to="<%= actionUrlBase %>?action=contact">
+              <i class="fa-solid fa-phone me-1"></i>Contact Owner
+            </button>
+            <button type="button" class="btn btn-outline-danger px-3 open-auth-modal" data-return-to="<%= actionUrlBase %>?action=favourite">
+              <i class="fa-regular fa-heart me-1"></i>Add to Favourites
+            </button>
+          <% } else if (currentUser.role === 'student') { %>
+            <a href="#bookingSection" class="btn btn-dark add-btn px-3 js-select-booking" data-type="Book Stay">
+              <i class="fa-solid fa-calendar-check me-1"></i>Book Now
+            </a>
+            <a href="#bookingSection" class="btn btn-outline-dark px-3 js-select-booking" data-type="Schedule Visit">
+              <i class="fa-regular fa-clock me-1"></i>Schedule Visit
+            </a>
+            <a href="#ownerContactCard" class="btn btn-outline-success px-3">
+              <i class="fa-solid fa-phone me-1"></i>Contact Owner
+            </a>
+            <form method="POST" action="/student/favourites/<%= listing._id %>" class="d-inline" id="detailFavForm">
+              <button type="submit" class="btn <%= isFavourited ? 'btn-danger' : 'btn-outline-danger' %> px-3">
+                <i class="<%= isFavourited ? 'fa-solid' : 'fa-regular' %> fa-heart me-1"></i>
+                <%= isFavourited ? 'Favourited' : 'Add to Favourites' %>
+              </button>
+            </form>
+          <% } else if (isOwnerUser) { %>
+            <a href="/properties/<%= listing._id %>/edit" class="btn btn-dark edit-btn px-3">Edit Property</a>
+            <a href="/owner/dashboard#requests" class="btn btn-outline-dark px-3">Manage Requests</a>
+            <form method="POST" action="/properties/<%= listing._id %>?_method=DELETE" class="d-inline">
+              <button class="btn btn-outline-danger px-3" onclick="return confirm('Delete this listing?')">Delete</button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Property Specs & Description -->
+      <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+          <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+            <h5 class="fw-bold mb-3">Property Overview</h5>
+            <p class="text-muted mb-4"><%= listing.description %></p>
+
+            <div class="row g-3 mb-4">
+              <div class="col-sm-6">
+                <div class="p-3 bg-light rounded-3">
+                  <small class="text-muted d-block">Security Deposit</small>
+                  <strong class="fs-6">&#8377; <%= (listing.securityDeposit || 0).toLocaleString('en-IN') %></strong>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="p-3 bg-light rounded-3">
+                  <small class="text-muted d-block">Furnishing</small>
+                  <strong class="fs-6"><%= listing.furnishing || 'Semi-Furnished' %></strong>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="p-3 bg-light rounded-3">
+                  <small class="text-muted d-block">Food Availability</small>
+                  <strong class="fs-6"><%= listing.foodAvailable ? 'Food / Mess Available' : 'Self / Not Included' %></strong>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="p-3 bg-light rounded-3">
+                  <small class="text-muted d-block">Available Rooms</small>
+                  <strong class="fs-6"><%= listing.availableRooms != null ? listing.availableRooms : 1 %> Room(s)</strong>
+                </div>
+              </div>
+            </div>
+
+            <% if (Array.isArray(listing.amenities) && listing.amenities.length > 0) { %>
+              <h6 class="fw-bold small text-uppercase text-muted mb-2">Available Facilities</h6>
+              <div class="d-flex flex-wrap gap-2 mb-4">
+                <% for (const am of listing.amenities) { %>
+                  <span class="amenity-chip px-3 py-1"><%= am %></span>
+                <% } %>
+              </div>
+            <% } %>
+
+            <% if (listing.rules) { %>
+              <h6 class="fw-bold small text-uppercase text-muted mb-2">Rules &amp; Regulations</h6>
+              <p class="small text-muted mb-0 bg-light p-3 rounded-3"><%= listing.rules %></p>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Owner Privacy & Booking Box -->
+        <div class="col-lg-5 d-grid gap-4">
+          <div id="ownerContactCard" class="bg-white p-4 rounded-4 border shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h5 class="fw-bold mb-0"><i class="fa-solid fa-address-card text-danger me-2"></i>Owner Information</h5>
+              <% if (listing.owner && listing.owner.isVerified) { %>
+                <span class="badge text-bg-success"><i class="fa-solid fa-circle-check me-1"></i>Verified</span>
               <% } %>
             </div>
-          </div>
-        <% } %>
+            <p class="text-muted small mb-3">
+              Hosted by <strong><%= listing.owner ? (listing.owner.fullName || '@' + listing.owner.username) : 'SmartRent Partner' %></strong>
+              <% if (listing.owner && listing.owner.city) { %> (<%= listing.owner.city %>)<% } %>
+            </p>
 
-        <% if (isOwnerUser) { %>
-          <div class="btns mt-4 pt-3 border-top">
-            <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark edit-btn px-4">Edit Listing</a>
-            <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE">
-              <button class="btn btn-outline-dark px-4">Delete</button>
-            </form>
-            <a href="/owner/dashboard#requests" class="btn btn-outline-primary ms-auto">Manage Requests</a>
-          </div>
-        <% } %>
-      </div>
-    </div>
-
-    <!-- Owner Contact & Booking / Visit Request -->
-    <div class="row g-4 mb-4">
-      <div class="col-md-5">
-        <div class="bg-white p-4 rounded-4 border shadow-sm h-100">
-          <h5 class="fw-bold mb-2"><i class="fa-solid fa-address-card text-danger me-2"></i>Owner Contact</h5>
-          <p class="text-muted small mb-3">Reach out directly to <strong>@<%= listing.owner ? listing.owner.username : 'Owner' %></strong> for room availability or visit timings.</p>
-
-          <div class="d-grid gap-2">
-            <% if (rawPhone) { %>
-              <a href="tel:<%= rawPhone %>" class="btn btn-outline-dark">
-                <i class="fa-solid fa-phone me-2"></i>Call <%= rawPhone %>
-              </a>
-              <% if (waNumber.length >= 10) { %>
-                <a href="https://wa.me/<%= waNumber %>?text=<%= encodeURIComponent('Hi, I am interested in "' + listing.title + '" on Smart Property Rental System.') %>"
-                   target="_blank" rel="noopener" class="btn btn-success">
-                  <i class="fa-brands fa-whatsapp me-2"></i>Chat on WhatsApp
-                </a>
-              <% } %>
+            <% if (!currentUser) { %>
+              <div class="p-3 bg-light rounded-3 text-center">
+                <p class="small text-muted mb-2">Owner phone &amp; direct contact are hidden for privacy. Log in to contact the owner.</p>
+                <button type="button" class="btn btn-sm btn-dark add-btn open-auth-modal" data-return-to="<%= actionUrlBase %>?action=contact">
+                  Login to View Contact
+                </button>
+              </div>
+            <% } else { %>
+              <div class="d-grid gap-2">
+                <% if (rawPhone) { %>
+                  <a href="tel:<%= rawPhone %>" class="btn btn-outline-dark">
+                    <i class="fa-solid fa-phone me-2"></i>Call <%= rawPhone %>
+                  </a>
+                  <% if (waNumber.length >= 10) { %>
+                    <a href="https://wa.me/<%= waNumber %>?text=<%= encodeURIComponent('Hi, I am interested in "' + listing.title + '" on SmartRent.') %>"
+                       target="_blank" rel="noopener" class="btn btn-success">
+                      <i class="fa-brands fa-whatsapp me-2"></i>Chat on WhatsApp
+                    </a>
+                  <% } %>
+                <% } %>
+                <% if (ownerEmail) { %>
+                  <a href="mailto:<%= ownerEmail %>?subject=<%= encodeURIComponent('Inquiry: ' + listing.title) %>" class="btn btn-outline-secondary">
+                    <i class="fa-solid fa-envelope me-2"></i>Email Owner
+                  </a>
+                <% } %>
+                <% if (!rawPhone && !ownerEmail) { %>
+                  <p class="small text-muted mb-0">Direct phone/email not provided. Send a booking or visit request below.</p>
+                <% } %>
+              </div>
             <% } %>
-            <% if (ownerEmail) { %>
-              <a href="mailto:<%= ownerEmail %>?subject=<%= encodeURIComponent('Inquiry: ' + listing.title) %>" class="btn btn-outline-secondary">
-                <i class="fa-solid fa-envelope me-2"></i>Email Owner
-              </a>
-            <% } %>
-            <% if (!rawPhone && !ownerEmail) { %>
-              <p class="small text-muted mb-0">Direct phone/email not listed. Send a booking or visit request using the form.</p>
+          </div>
+
+          <div id="bookingSection" class="bg-white p-4 rounded-4 border shadow-sm">
+            <h5 class="fw-bold mb-2"><i class="fa-solid fa-calendar-check text-danger me-2"></i>Book Stay or Schedule Visit</h5>
+            <% if (isOwnerUser) { %>
+              <p class="text-muted small mb-3">You own this property. Manage requests in your Owner Dashboard.</p>
+              <a href="/owner/dashboard#requests" class="btn btn-dark add-btn">Open Owner Dashboard</a>
+            <% } else if (currentUser && currentUser.role === 'owner') { %>
+              <p class="text-muted small mb-0">Owner accounts cannot send student booking requests.</p>
+            <% } else if (!currentUser) { %>
+              <p class="text-muted small mb-3">Sign in with a Student account to submit a booking or visit request.</p>
+              <button type="button" class="btn btn-dark add-btn w-100 open-auth-modal" data-return-to="<%= actionUrlBase %>?action=book">
+                Login / Register to Book
+              </button>
+            <% } else if (!listing.owner) { %>
+              <p class="text-muted small mb-0">This sample listing does not have an assigned owner account.</p>
+            <% } else { %>
+              <form action="/listings/<%= listing._id %>/bookings" method="POST" class="needs-validation" novalidate>
+                <div class="row g-2 mb-2">
+                  <div class="col-sm-6">
+                    <label class="form-label small fw-semibold mb-1">Request Type</label>
+                    <select id="bookingRequestType" name="booking[requestType]" class="form-select form-select-sm" required>
+                      <option value="Book Stay" <%= requestedAction === 'book' ? 'selected' : '' %>>Book Stay</option>
+                      <option value="Schedule Visit" <%= requestedAction === 'visit' ? 'selected' : '' %>>Schedule Visit</option>
+                    </select>
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label small fw-semibold mb-1">Move-in / Visit Date</label>
+                    <input type="date" name="booking[moveInDate]" class="form-control form-control-sm" required>
+                    <div class="invalid-feedback">Please pick a date.</div>
+                  </div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-sm-6">
+                    <label class="form-label small fw-semibold mb-1">Duration (Months)</label>
+                    <input type="number" name="booking[durationMonths]" min="1" max="36" value="6" class="form-control form-control-sm" required>
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label small fw-semibold mb-1">Your Phone / WhatsApp</label>
+                    <input type="tel" name="booking[phone]" value="<%= currentUser.phone || '' %>" placeholder="9876543210" class="form-control form-control-sm" required>
+                    <div class="invalid-feedback">Enter your phone number.</div>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold mb-1">Message (Optional)</label>
+                  <textarea name="booking[message]" rows="2" class="form-control form-control-sm" placeholder="Tell the owner your college & move-in plan"></textarea>
+                </div>
+                <button class="btn btn-dark add-btn w-100">Send Request to Owner</button>
+              </form>
             <% } %>
           </div>
         </div>
       </div>
 
-      <div class="col-md-7">
-        <div class="bg-white p-4 rounded-4 border shadow-sm h-100">
-          <h5 class="fw-bold mb-2"><i class="fa-solid fa-calendar-check text-danger me-2"></i>Book Stay or Schedule Visit</h5>
-          <% if (isOwnerUser) { %>
-            <p class="text-muted small mb-3">You own this listing. View and approve incoming student requests in your Owner Dashboard.</p>
-            <a href="/owner/dashboard#requests" class="btn btn-dark add-btn">Open Owner Dashboard</a>
-          <% } else if (currentUser && currentUser.role === 'owner') { %>
-            <p class="text-muted small mb-3">You are signed in with a <strong>Property Owner</strong> account. Only Student accounts can send booking requests.</p>
-            <a href="/owner/dashboard" class="btn btn-outline-dark">Go to Owner Dashboard</a>
-          <% } else if (!currentUser) { %>
-            <p class="text-muted small mb-3">Sign in with a Student account to send a move-in booking or property visit request.</p>
-            <a href="/login" class="btn btn-dark add-btn">Log in to Request Booking</a>
-          <% } else if (!listing.owner) { %>
-            <p class="text-muted small mb-0">This sample listing does not have an assigned owner account.</p>
-          <% } else { %>
-            <form action="/listings/<%= listing._id %>/bookings" method="POST" class="needs-validation" novalidate>
-              <div class="row g-2 mb-2">
-                <div class="col-sm-6">
-                  <label class="form-label small fw-semibold mb-1">Request Type</label>
-                  <select name="booking[requestType]" class="form-select form-select-sm" required>
-                    <option value="Book Stay">Book Stay</option>
-                    <option value="Schedule Visit">Schedule Visit</option>
-                  </select>
-                </div>
-                <div class="col-sm-6">
-                  <label class="form-label small fw-semibold mb-1">Move-in / Visit Date</label>
-                  <input type="date" name="booking[moveInDate]" class="form-control form-control-sm" required>
-                  <div class="invalid-feedback">Please pick a date.</div>
-                </div>
-              </div>
-              <div class="row g-2 mb-2">
-                <div class="col-sm-6">
-                  <label class="form-label small fw-semibold mb-1">Stay Duration (Months)</label>
-                  <input type="number" name="booking[durationMonths]" min="1" max="36" value="6" class="form-control form-control-sm" required>
-                </div>
-                <div class="col-sm-6">
-                  <label class="form-label small fw-semibold mb-1">Your Phone / WhatsApp</label>
-                  <input type="tel" name="booking[phone]" value="<%= currentUser.phone || '' %>" placeholder="e.g., 9876543210" class="form-control form-control-sm" required>
-                  <div class="invalid-feedback">Enter your contact number.</div>
-                </div>
-              </div>
-              <div class="mb-3">
-                <label class="form-label small fw-semibold mb-1">Message to Owner (Optional)</label>
-                <textarea name="booking[message]" rows="2" class="form-control form-control-sm" placeholder="e.g., Joining Medi-Caps in July, looking for single room with mess"></textarea>
-              </div>
-              <button class="btn btn-dark add-btn w-100">Send Request to Owner</button>
-            </form>
-          <% } %>
+      <% if (hasCoords) { %>
+        <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+          <h5 class="fw-bold mb-3">Location &amp; Nearby Campus Map</h5>
+          <div id="map" style="height: 350px; border-radius: 0.75rem;"></div>
         </div>
-      </div>
-    </div>
-
-    <% if (hasCoords) { %>
-      <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
-        <h5 class="fw-bold mb-3">Location &amp; Nearby Campus Map</h5>
-        <div id="map" style="height: 360px; border-radius: 0.75rem;"></div>
-      </div>
-    <% } %>
-
-    <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
-      <% if (currentUser) { %>
-        <h5 class="fw-bold mb-3">Leave a Review</h5>
-        <form action="/listings/<%= listing._id %>/reviews" method="POST" class="review-form needs-validation mb-4" novalidate>
-          <div class="mb-3">
-            <label for="rate5" class="form-label fw-semibold">Rating</label>
-            <fieldset class="starability-slot">
-              <input type="radio" id="rate5" name="review[rating]" value="5" checked />
-              <label for="rate5" title="5 stars">&#9733;</label>
-              <input type="radio" id="rate4" name="review[rating]" value="4" />
-              <label for="rate4" title="4 stars">&#9733;</label>
-              <input type="radio" id="rate3" name="review[rating]" value="3" />
-              <label for="rate3" title="3 stars">&#9733;</label>
-              <input type="radio" id="rate2" name="review[rating]" value="2" />
-              <label for="rate2" title="2 stars">&#9733;</label>
-              <input type="radio" id="rate1" name="review[rating]" value="1" />
-              <label for="rate1" title="1 star">&#9733;</label>
-            </fieldset>
-          </div>
-          <div class="mb-3">
-            <label for="comment" class="form-label fw-semibold">Comments</label>
-            <textarea id="comment" name="review[comment]" rows="3" class="form-control" required></textarea>
-            <div class="invalid-feedback">Please enter a review comment.</div>
-          </div>
-          <button class="btn btn-dark">Submit Review</button>
-        </form>
-        <hr>
       <% } %>
 
-      <h5 class="fw-bold mb-3">Reviews (<%= listing.reviews.length %>)</h5>
-      <% if (listing.reviews.length === 0) { %>
-        <p class="text-muted mb-0">No reviews yet. Be the first to review this stay!</p>
-      <% } else { %>
-        <div class="row g-3">
-          <% for (let review of listing.reviews) { %>
-            <div class="col-md-6">
-              <div class="card h-100 border rounded-3">
-                <div class="card-body p-3">
-                  <h6 class="card-title fw-bold mb-1">@<%= review.author ? review.author.username : 'Anonymous' %></h6>
-                  <div class="starability-slot-display mb-2">
-                    <% for (let i = 1; i <= 5; i++) { %>
-                      <span class="star <%= i <= review.rating ? 'filled' : '' %>">&#9733;</span>
+      <!-- Reviews & Report -->
+      <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+        <% if (currentUser) { %>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Leave a Review</h5>
+            <form method="POST" action="/properties/<%= listing._id %>/report" class="d-flex gap-2">
+              <input type="hidden" name="reason" value="Flagged by user from property page">
+              <button type="submit" class="btn btn-sm btn-outline-secondary" onclick="return confirm('Report this listing to administrators?')">
+                <i class="fa-regular fa-flag me-1"></i>Report Listing
+              </button>
+            </form>
+          </div>
+          <form action="/listings/<%= listing._id %>/reviews" method="POST" class="review-form needs-validation mb-4" novalidate>
+            <div class="mb-3">
+              <label for="rate5" class="form-label fw-semibold">Rating</label>
+              <fieldset class="starability-slot">
+                <input type="radio" id="rate5" name="review[rating]" value="5" checked />
+                <label for="rate5" title="5 stars">&#9733;</label>
+                <input type="radio" id="rate4" name="review[rating]" value="4" />
+                <label for="rate4" title="4 stars">&#9733;</label>
+                <input type="radio" id="rate3" name="review[rating]" value="3" />
+                <label for="rate3" title="3 stars">&#9733;</label>
+                <input type="radio" id="rate2" name="review[rating]" value="2" />
+                <label for="rate2" title="2 stars">&#9733;</label>
+                <input type="radio" id="rate1" name="review[rating]" value="1" />
+                <label for="rate1" title="1 star">&#9733;</label>
+              </fieldset>
+            </div>
+            <div class="mb-3">
+              <label for="comment" class="form-label fw-semibold">Comments</label>
+              <textarea id="comment" name="review[comment]" rows="3" class="form-control" required></textarea>
+              <div class="invalid-feedback">Please enter a review comment.</div>
+            </div>
+            <button class="btn btn-dark">Submit Review</button>
+          </form>
+          <hr>
+        <% } %>
+
+        <h5 class="fw-bold mb-3">Reviews (<%= listing.reviews.length %>)</h5>
+        <% if (listing.reviews.length === 0) { %>
+          <p class="text-muted mb-0">No reviews yet. Be the first to review this property!</p>
+        <% } else { %>
+          <div class="row g-3">
+            <% for (let review of listing.reviews) { %>
+              <div class="col-md-6">
+                <div class="card h-100 border rounded-3">
+                  <div class="card-body p-3">
+                    <h6 class="card-title fw-bold mb-1">@<%= review.author ? review.author.username : 'Anonymous' %></h6>
+                    <div class="starability-slot-display mb-2">
+                      <% for (let i = 1; i <= 5; i++) { %>
+                        <span class="star <%= i <= review.rating ? 'filled' : '' %>">&#9733;</span>
+                      <% } %>
+                    </div>
+                    <p class="card-text small mb-2"><%= review.comment %></p>
+                    <% if (currentUser && review.author && currentUser._id.equals(review.author._id)) { %>
+                      <form action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE" method="POST">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                      </form>
                     <% } %>
                   </div>
-                  <p class="card-text small mb-2"><%= review.comment %></p>
-                  <% if (currentUser && review.author && currentUser._id.equals(review.author._id)) { %>
-                    <form action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE" method="POST">
-                      <button class="btn btn-sm btn-outline-danger">Delete</button>
-                    </form>
-                  <% } %>
                 </div>
               </div>
-            </div>
-          <% } %>
-        </div>
-      <% } %>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
     </div>
   </div>
 </div>
+
+<%- include("../includes/authModal.ejs") %>
+
+<script>
+  document.querySelectorAll('.js-select-booking').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sel = document.getElementById('bookingRequestType');
+      if (sel) sel.value = btn.getAttribute('data-type');
+    });
+  });
+
+  // Continue requested post-auth action if redirected back with ?action=...
+  (function () {
+    const action = <%- JSON.stringify(requestedAction || '') %>;
+    if (!action) return;
+    if (action === 'book' || action === 'visit') {
+      const target = document.getElementById('bookingSection');
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    } else if (action === 'contact') {
+      const target = document.getElementById('ownerContactCard');
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    } else if (action === 'favourite') {
+      const favForm = document.getElementById('detailFavForm');
+      const isAlreadyFav = <%- JSON.stringify(Boolean(isFavourited)) %>;
+      if (favForm && !isAlreadyFav) {
+        favForm.submit();
+      }
+    }
+  })();
+</script>
 
 <% if (hasCoords) { %>
 <script>

@@ -52,6 +52,7 @@
       </div>
 
       <form action="/signup" method="POST" class="needs-validation" id="signupForm" novalidate>
+        <input type="hidden" name="returnTo" value="<%= typeof returnTo !== 'undefined' ? returnTo : '' %>">
         <!-- Role Selector -->
         <div class="mb-3">
           <label class="form-label fw-semibold small d-block">Select Account Type</label>
@@ -164,7 +165,7 @@
       <div class="auth-divider my-3"><span>Already registered?</span></div>
 
       <div class="text-center">
-        <a href="/login" class="btn btn-outline-dark w-100 py-2 rounded-3 fw-semibold">
+        <a href="/login<%= typeof returnTo !== 'undefined' && returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>" class="btn btn-outline-dark w-100 py-2 rounded-3 fw-semibold">
           Log In Instead
         </a>
       </div>

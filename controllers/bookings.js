@@ -6,24 +6,29 @@ const { getDashboardPath } = require("../middleware.js");
 module.exports.createBooking = async (req, res) => {
   const { id } = req.params;
   if (!mongoose.isValidObjectId(id)) {
-    req.flash("error", "Listing not found!");
-    return res.redirect("/listings");
+    req.flash("error", "Property not found!");
+    return res.redirect("/properties");
   }
 
   const listing = await Listing.findById(id);
   if (!listing) {
-    req.flash("error", "Listing not found!");
-    return res.redirect("/listings");
+    req.flash("error", "Property not found!");
+    return res.redirect("/properties");
+  }
+
+  if (listing.availability === false || listing.approvalStatus === "Rejected") {
+    req.flash("error", "This property is currently unavailable for booking.");
+    return res.redirect(`/properties/${id}`);
   }
 
   if (!listing.owner) {
-    req.flash("error", "This listing does not have an assigned owner yet.");
-    return res.redirect(`/listings/${id}`);
+    req.flash("error", "This property does not have an assigned owner yet.");
+    return res.redirect(`/properties/${id}`);
   }
 
   if (listing.owner.equals(req.user._id)) {
     req.flash("error", "You cannot send a booking request for your own listing.");
-    return res.redirect(`/listings/${id}`);
+    return res.redirect(`/properties/${id}`);
   }
 
   const booking = new Booking({
@@ -35,18 +40,19 @@ module.exports.createBooking = async (req, res) => {
   });
 
   await booking.save();
-  req.flash("success", "Your request was sent to the owner! Track its status in your Student Dashboard.");
-  res.redirect(`/listings/${id}`);
+  req.flash("success", "Your request was sent to the owner! Track it in your Student Dashboard.");
+  res.redirect(`/properties/${id}`);
 };
 
 module.exports.listBookings = async (req, res) => {
+  if (req.user.role === "admin") return res.redirect("/admin/dashboard");
   const target = req.user.role === "owner" ? "/owner/dashboard#requests" : "/student/dashboard#bookings";
   return res.redirect(target);
 };
 
 module.exports.updateBookingStatus = async (req, res) => {
   const { bookingId } = req.params;
-  const { status } = req.body;
+  const { status, ownerReply } = req.body;
   const fallbackRedirect = getDashboardPath(req.user);
 
   if (!mongoose.isValidObjectId(bookingId)) {
@@ -63,12 +69,15 @@ module.exports.updateBookingStatus = async (req, res) => {
   const isOwner = req.user.role === "owner" && booking.owner.equals(req.user._id);
   const isRequester = req.user.role === "student" && booking.requester.equals(req.user._id);
 
-  if (["Approved", "Declined"].includes(status)) {
+  if (["Approved", "Rejected", "Declined", "Completed"].includes(status)) {
     if (!isOwner) {
-      req.flash("error", "Only the authorized property owner can approve or reject this request.");
+      req.flash("error", "Only the authorized property owner can update this request.");
       return res.redirect(fallbackRedirect);
     }
-    booking.status = status;
+    booking.status = status === "Declined" ? "Rejected" : status;
+    if (ownerReply && String(ownerReply).trim()) {
+      booking.ownerReply = String(ownerReply).trim().slice(0, 300);
+    }
   } else if (status === "Cancelled") {
     if (!isRequester) {
       req.flash("error", "Only the student who sent this request can cancel it.");

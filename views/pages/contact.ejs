@@ -1,0 +1,30 @@
+<% layout("layouts/boilerplate.ejs") %>
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="bg-white border rounded-4 p-4 p-md-5 shadow-sm">
+        <span class="text-danger fw-bold small text-uppercase">Support &amp; Inquiries</span>
+        <h1 class="fw-bold mt-1 mb-2">Contact SmartRent</h1>
+        <p class="text-muted mb-4">Have a question about listing a hostel, student verification, or partnership? Send us a message.</p>
+        <form method="POST" action="/contact" class="needs-validation" novalidate>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Your Name</label>
+            <input type="text" name="name" class="form-control" required placeholder="Full name">
+            <div class="invalid-feedback">Please enter your name.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Email Address</label>
+            <input type="email" name="email" class="form-control" required placeholder="you@example.com">
+            <div class="invalid-feedback">Please enter a valid email.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Message</label>
+            <textarea name="message" rows="4" class="form-control" required placeholder="How can we help?"></textarea>
+            <div class="invalid-feedback">Please enter a message.</div>
+          </div>
+          <button type="submit" class="btn btn-dark add-btn px-4">Send Message</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

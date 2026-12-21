@@ -52,6 +52,7 @@
       </div>
 
       <form action="/login" method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="returnTo" value="<%= typeof returnTo !== 'undefined' ? returnTo : '' %>">
         <div class="mb-3">
           <label for="username" class="form-label fw-semibold small">Username</label>
           <div class="input-group auth-input-group">
@@ -84,7 +85,7 @@
 
       <div class="text-center">
         <p class="small text-muted mb-2">Looking for a PG/room near college or want to list your property?</p>
-        <a href="/signup" class="btn btn-outline-dark w-100 py-2 rounded-3 fw-semibold">
+        <a href="/signup<%= typeof returnTo !== 'undefined' && returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>" class="btn btn-outline-dark w-100 py-2 rounded-3 fw-semibold">
           Create Free Account
         </a>
       </div>

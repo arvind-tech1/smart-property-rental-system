@@ -1,0 +1,18 @@
+{
+  "name": "SmartRent - Smart Property Rental System",
+  "short_name": "SmartRent",
+  "description": "Discover verified PGs, hostels, rental rooms and flats near your college.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f9fb",
+  "theme_color": "#fe424d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

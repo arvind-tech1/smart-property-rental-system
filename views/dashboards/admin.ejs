@@ -1,0 +1,232 @@
+<% layout("layouts/boilerplate.ejs") %>
+
+<div class="container my-4">
+  <section class="dashboard-hero owner-hero text-white mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+      <div>
+        <div class="auth-pill mb-2">
+          <i class="fa-solid fa-shield-halved me-1"></i> Administrator Control Panel
+        </div>
+        <h2 class="fw-bold mb-1">SmartRent Platform Moderation</h2>
+        <p class="opacity-75 mb-0">Verify owners, moderate property approvals, manage reported accounts, and track platform metrics.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="#properties" class="btn btn-light btn-sm fw-semibold px-3 py-2 rounded-pill">Properties (<%= stats.totalProperties %>)</a>
+        <a href="#owners" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">Owners (<%= stats.totalOwners %>)</a>
+        <a href="#users" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill">All Users (<%= stats.totalUsers %>)</a>
+        <a href="#reports" class="btn btn-danger btn-sm fw-semibold px-3 py-2 rounded-pill">Reports (<%= stats.reportedCount %>)</a>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-3">
+      <div class="col-6 col-md-3">
+        <div class="owner-stat-tile">
+          <div class="stat-value text-white"><%= stats.totalUsers %></div>
+          <div class="stat-label text-white-50">Total Users (<%= stats.totalStudents %> Students)</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="owner-stat-tile">
+          <div class="stat-value text-info"><%= stats.totalOwners %></div>
+          <div class="stat-label text-white-50">Property Owners</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="owner-stat-tile">
+          <div class="stat-value text-success"><%= stats.approvedProperties %></div>
+          <div class="stat-label text-white-50">Approved Properties</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="owner-stat-tile">
+          <div class="stat-value text-warning"><%= stats.totalBookings %></div>
+          <div class="stat-label text-white-50">Total Bookings</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Manage Property Listings -->
+  <section id="properties" class="mb-5">
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+      <h4 class="fw-bold mb-3"><i class="fa-solid fa-building text-danger me-2"></i>Property Listings Moderation</h4>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Property</th>
+              <th>Owner</th>
+              <th>Rent</th>
+              <th>Approval Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (const prop of properties) { %>
+              <tr>
+                <td>
+                  <a href="/properties/<%= prop._id %>" class="fw-bold text-decoration-none text-dark"><%= prop.title %></a>
+                  <div class="small text-muted"><%= prop.location %></div>
+                </td>
+                <td class="small">
+                  @<%= prop.owner ? prop.owner.username : 'Unknown' %>
+                  <% if (prop.owner && prop.owner.isVerified) { %>
+                    <span class="badge text-bg-success ms-1">Verified</span>
+                  <% } %>
+                </td>
+                <td class="small fw-semibold">&#8377; <%= prop.price != null ? prop.price.toLocaleString('en-IN') : 'N/A' %></td>
+                <td>
+                  <span class="badge <%= prop.approvalStatus === 'Rejected' ? 'text-bg-danger' : prop.approvalStatus === 'Pending' ? 'text-bg-warning' : 'text-bg-success' %>">
+                    <%= prop.approvalStatus || 'Approved' %>
+                  </span>
+                </td>
+                <td>
+                  <div class="d-flex flex-wrap gap-1">
+                    <form method="POST" action="/admin/properties/<%= prop._id %>/status?_method=PATCH">
+                      <input type="hidden" name="approvalStatus" value="Approved">
+                      <button class="btn btn-sm btn-outline-success">Approve</button>
+                    </form>
+                    <form method="POST" action="/admin/properties/<%= prop._id %>/status?_method=PATCH">
+                      <input type="hidden" name="approvalStatus" value="Rejected">
+                      <button class="btn btn-sm btn-outline-warning">Reject</button>
+                    </form>
+                    <form method="POST" action="/admin/properties/<%= prop._id %>?_method=DELETE">
+                      <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete property permanently?')">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reported Properties -->
+  <section id="reports" class="mb-5">
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+      <h4 class="fw-bold mb-3"><i class="fa-solid fa-flag text-danger me-2"></i>Reported Properties (<%= reportedProperties.length %>)</h4>
+      <% if (reportedProperties.length === 0) { %>
+        <p class="text-muted mb-0">No reported properties at this time.</p>
+      <% } else { %>
+        <div class="d-grid gap-3">
+          <% for (const rp of reportedProperties) { %>
+            <div class="border rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div>
+                <a href="/properties/<%= rp._id %>" class="fw-bold text-dark text-decoration-none"><%= rp.title %></a>
+                <span class="badge text-bg-danger ms-2"><%= rp.reports.length %> report(s)</span>
+                <div class="small text-muted mt-1">Latest reason: <%= rp.reports[rp.reports.length - 1].reason %></div>
+              </div>
+              <div class="d-flex gap-2">
+                <form method="POST" action="/admin/properties/<%= rp._id %>/clear-reports?_method=PATCH">
+                  <button class="btn btn-sm btn-outline-secondary">Dismiss Reports</button>
+                </form>
+                <form method="POST" action="/admin/properties/<%= rp._id %>/status?_method=PATCH">
+                  <input type="hidden" name="approvalStatus" value="Rejected">
+                  <button class="btn btn-sm btn-danger">Reject Listing</button>
+                </form>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Property Owners Verification -->
+  <section id="owners" class="mb-5">
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+      <h4 class="fw-bold mb-3"><i class="fa-solid fa-building-user text-danger me-2"></i>Property Owners (<%= owners.length %>)</h4>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Owner</th>
+              <th>City</th>
+              <th>Verification</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (const o of owners) { %>
+              <tr>
+                <td>
+                  <strong><%= o.fullName || '@' + o.username %></strong>
+                  <div class="small text-muted">@<%= o.username %> &bull; <%= o.email %></div>
+                </td>
+                <td class="small"><%= o.city || '—' %></td>
+                <td>
+                  <span class="badge <%= o.isVerified ? 'text-bg-success' : 'text-bg-secondary' %>">
+                    <%= o.isVerified ? 'Verified' : 'Unverified' %>
+                  </span>
+                </td>
+                <td>
+                  <form method="POST" action="/admin/users/<%= o._id %>/verify?_method=PATCH">
+                    <button class="btn btn-sm <%= o.isVerified ? 'btn-outline-secondary' : 'btn-success' %>">
+                      <%= o.isVerified ? 'Revoke Verification' : 'Verify Owner' %>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- All Platform Users -->
+  <section id="users">
+    <div class="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+      <h4 class="fw-bold mb-3"><i class="fa-solid fa-users text-danger me-2"></i>All Users (<%= users.length %>)</h4>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Moderation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (const u of users) { %>
+              <tr>
+                <td>
+                  <strong><%= u.fullName || '@' + u.username %></strong>
+                  <div class="small text-muted">@<%= u.username %> &bull; <%= u.email %></div>
+                </td>
+                <td><span class="badge text-bg-dark text-uppercase"><%= u.role %></span></td>
+                <td>
+                  <% if (u.isSuspended) { %>
+                    <span class="badge text-bg-danger">Suspended</span>
+                  <% } else { %>
+                    <span class="badge text-bg-success">Active</span>
+                  <% } %>
+                  <% if (u.isReported) { %>
+                    <span class="badge text-bg-warning">Flagged</span>
+                  <% } %>
+                </td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <form method="POST" action="/admin/users/<%= u._id %>/suspend?_method=PATCH">
+                      <button class="btn btn-sm <%= u.isSuspended ? 'btn-outline-success' : 'btn-outline-danger' %>">
+                        <%= u.isSuspended ? 'Reinstate' : 'Suspend' %>
+                      </button>
+                    </form>
+                    <form method="POST" action="/admin/users/<%= u._id %>/report?_method=PATCH">
+                      <button class="btn btn-sm btn-outline-secondary">
+                        <%= u.isReported ? 'Clear Flag' : 'Flag User' %>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>

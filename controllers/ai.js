@@ -125,7 +125,10 @@ module.exports.recommendListings = async (req, res) => {
     return res.status(400).json({ error: "Please enter a search question or preference." });
   }
 
-  const listings = await Listing.find({})
+  const listings = await Listing.find({
+    availability: { $ne: false },
+    $or: [{ approvalStatus: "Approved" }, { approvalStatus: { $exists: false } }],
+  })
     .select("title description location country price category stayType nearbyCollege genderPreference amenities")
     .limit(50)
     .lean();

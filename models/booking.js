@@ -42,9 +42,14 @@ const bookingSchema = new Schema({
     trim: true,
     default: "",
   },
+  ownerReply: {
+    type: String,
+    trim: true,
+    default: "",
+  },
   status: {
     type: String,
-    enum: ["Pending", "Approved", "Declined", "Cancelled"],
+    enum: ["Pending", "Approved", "Rejected", "Declined", "Cancelled", "Completed"],
     default: "Pending",
   },
   createdAt: {

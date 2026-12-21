@@ -4,7 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#fe424d">
-    <title>Smart Property Rental System</title>
+    <meta name="description" content="<%= typeof metaDescription !== 'undefined' ? metaDescription : 'SmartRent - Discover verified PGs, hostels, rental rooms and flats near your college.' %>">
+    <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'SmartRent | Smart Property Rental System' %></title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/icon.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,8 +22,8 @@
     <main class="flex-grow-1">
         <div class="container">
             <%- include("../includes/flash.ejs") %>
-            <%- body %>
         </div>
+        <%- body %>
     </main>
 
     <%- include("../includes/footer.ejs") %>

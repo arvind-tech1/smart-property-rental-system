@@ -21,10 +21,15 @@ const reviewRouter = require("./routes/review.js");
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
+const Listing = require("./models/listing.js");
+const listingController = require("./controllers/listings.js");
+const wrapAsync = require("./utils/wrapAsync.js");
+const { createRateLimiter } = require("./utils/rateLimit.js");
 const userRouter = require("./routes/user.js");
 const aiRouter = require("./routes/ai.js");
 const bookingRouter = require("./routes/booking.js");
 const dashboardRouter = require("./routes/dashboard.js");
+const adminRouter = require("./routes/admin.js");
 
 if (!dbUrl) {
   console.error("Missing ATLASDB_URL environment variable");
@@ -109,16 +114,79 @@ app.use((req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currentUser = req.user;
+  res.locals.currentPath = req.path;
   next();
 });
 
-app.get("/", (req, res) => {
-  res.redirect("/listings");
+// Public Homepage & Info Pages (No Login Required)
+app.get("/", wrapAsync(listingController.homePage));
+app.get("/api/properties", wrapAsync(listingController.publicApiList));
+
+app.get("/about", (req, res) => {
+  res.render("pages/about.ejs", {
+    pageTitle: "About Us - SmartRent",
+    metaDescription: "Learn how SmartRent connects students relocating for college with verified PGs, hostels and rooms.",
+  });
+});
+
+app.get("/how-it-works", (req, res) => {
+  res.render("pages/how-it-works.ejs", {
+    pageTitle: "How It Works - SmartRent",
+    metaDescription: "Step-by-step guide for students and property owners on SmartRent.",
+  });
+});
+
+app.get("/contact", (req, res) => {
+  res.render("pages/contact.ejs", {
+    pageTitle: "Contact Us - SmartRent",
+    metaDescription: "Get in touch with SmartRent support for student accommodation or owner onboarding help.",
+  });
+});
+
+app.post("/contact", (req, res) => {
+  const { name, email, message } = req.body || {};
+  if (!name || !email || !message) {
+    req.flash("error", "Please fill in your name, email, and message.");
+    return res.redirect("/contact");
+  }
+  req.flash("success", "Thanks for reaching out! Our SmartRent team will get back to you shortly.");
+  return res.redirect("/contact");
 });
 
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
+
+app.get("/robots.txt", (req, res) => {
+  const baseUrl = `${req.protocol}://${req.get("host")}`;
+  res.type("text/plain").send(
+    `User-agent: *\nAllow: /\nAllow: /properties\nDisallow: /student/\nDisallow: /owner/\nDisallow: /admin/\nSitemap: ${baseUrl}/sitemap.xml\n`
+  );
+});
+
+app.get(
+  "/sitemap.xml",
+  wrapAsync(async (req, res) => {
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
+    const props = await Listing.find({
+      availability: { $ne: false },
+      $or: [{ approvalStatus: "Approved" }, { approvalStatus: { $exists: false } }],
+    })
+      .select("_id")
+      .limit(200)
+      .lean();
+
+    const staticUrls = ["/", "/properties", "/about", "/how-it-works", "/contact"];
+    const urls = [
+      ...staticUrls.map((p) => `<url><loc>${baseUrl}${p}</loc></url>`),
+      ...props.map((p) => `<url><loc>${baseUrl}/properties/${p._id}</loc></url>`),
+    ];
+
+    res
+      .type("application/xml")
+      .send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`);
+  })
+);
 
 app.get("/health", (req, res) => {
   const dbReady = mongoose.connection.readyState === 1;
@@ -129,7 +197,8 @@ app.get("/privacy", (req, res) => {
   res.render("info.ejs", {
     title: "Privacy Policy",
     heading: "Privacy Policy",
-    body: "Wanderlust stores only the account, listing, and review information needed to provide the platform.",
+    body: "SmartRent stores only the account, property, booking, and review information needed to provide a safe student rental marketplace.",
+    pageTitle: "Privacy Policy - SmartRent",
   });
 });
 
@@ -137,16 +206,21 @@ app.get("/terms", (req, res) => {
   res.render("info.ejs", {
     title: "Terms of Service",
     heading: "Terms of Service",
-    body: "By using Wanderlust, you agree to post accurate property details and respectful community reviews.",
+    body: "By using SmartRent, owners agree to list accurate property details and pricing, and tenants agree to respectful community conduct.",
+    pageTitle: "Terms of Service - SmartRent",
   });
 });
 
+const apiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 120 });
+
+app.use("/properties", listingRouter);
 app.use("/listings", listingRouter);
 app.use("/", reviewRouter);
 app.use("/", userRouter);
 app.use("/", bookingRouter);
 app.use("/", dashboardRouter);
-app.use("/api/ai", aiRouter);
+app.use("/", adminRouter);
+app.use("/api/ai", apiLimiter, aiRouter);
 
 // Handle 404 errors
 app.use((req, res, next) => {

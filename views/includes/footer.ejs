@@ -1,31 +1,49 @@
 <footer class="site-footer mt-5">
   <div class="container py-4">
-    <div class="row gy-3 align-items-center">
-      <div class="col-md-4 text-center text-md-start">
-        <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2 mb-1">
-          <i class="fa-solid fa-compass text-danger fs-5"></i>
-          <span class="fw-bold">Smart Property Rental System</span>
+    <div class="row gy-4 align-items-start">
+      <div class="col-lg-4 text-center text-lg-start">
+        <div class="d-flex align-items-center justify-content-center justify-content-lg-start gap-2 mb-2">
+          <i class="fa-solid fa-compass text-danger fs-4"></i>
+          <span class="fw-bold fs-5">SmartRent</span>
         </div>
-        <small class="text-muted">Verified Rooms, PGs &amp; Hostels near top college campuses.</small>
+        <p class="small text-muted mb-2">
+          Smart Property Rental System — helping students discover verified PGs, hostels &amp; rooms near their college with zero brokerage.
+        </p>
+        <small class="text-muted">&copy; <%= new Date().getFullYear() %> SmartRent. All rights reserved.</small>
       </div>
 
-      <div class="col-md-4 text-center">
-        <div class="d-flex flex-wrap justify-content-center gap-3 small">
-          <a href="/listings?city=Indore" class="footer-link">Indore</a>
-          <a href="/listings?city=Bhopal" class="footer-link">Bhopal</a>
-          <a href="/listings?city=Ujjain" class="footer-link">Ujjain</a>
-          <a href="/listings?city=Pune" class="footer-link">Pune</a>
-          <a href="/listings?city=Delhi%20NCR" class="footer-link">Delhi NCR</a>
+      <div class="col-lg-4 col-sm-6 text-center text-lg-start">
+        <h6 class="fw-bold small text-uppercase text-muted mb-2">Popular Cities</h6>
+        <div class="d-flex flex-wrap justify-content-center justify-content-lg-start gap-3 small">
+          <a href="/properties?city=Indore" class="footer-link">Indore</a>
+          <a href="/properties?city=Bhopal" class="footer-link">Bhopal</a>
+          <a href="/properties?city=Ujjain" class="footer-link">Ujjain</a>
+          <a href="/properties?city=Pune" class="footer-link">Pune</a>
+          <a href="/properties?city=Delhi%20NCR" class="footer-link">Delhi NCR</a>
+        </div>
+        <h6 class="fw-bold small text-uppercase text-muted mt-3 mb-2">Top Campuses</h6>
+        <div class="d-flex flex-wrap justify-content-center justify-content-lg-start gap-3 small">
+          <a href="/properties?college=medicaps" class="footer-link">Medi-Caps</a>
+          <a href="/properties?college=iiti" class="footer-link">IIT Indore</a>
+          <a href="/properties?college=davv" class="footer-link">DAVV</a>
+          <a href="/properties?college=manit-bhopal" class="footer-link">MANIT Bhopal</a>
         </div>
       </div>
 
-      <div class="col-md-4 text-center text-md-end">
-        <div class="d-flex justify-content-center justify-content-md-end gap-3 small mb-1">
-          <a href="/listings/new" class="footer-link">List Property</a>
+      <div class="col-lg-4 col-sm-6 text-center text-lg-end">
+        <h6 class="fw-bold small text-uppercase text-muted mb-2">Platform</h6>
+        <div class="d-flex flex-wrap justify-content-center justify-content-lg-end gap-3 small mb-2">
+          <a href="/properties" class="footer-link">Explore Properties</a>
+          <a href="/about" class="footer-link">About Us</a>
+          <a href="/how-it-works" class="footer-link">How It Works</a>
+          <a href="/contact" class="footer-link">Contact Us</a>
+        </div>
+        <div class="d-flex flex-wrap justify-content-center justify-content-lg-end gap-3 small">
+          <a href="/signup" class="footer-link">Register</a>
+          <a href="/login" class="footer-link">Login</a>
           <a href="/privacy" class="footer-link">Privacy</a>
           <a href="/terms" class="footer-link">Terms</a>
         </div>
-        <small class="text-muted">&copy; <%= new Date().getFullYear() %> Smart Property Rental System</small>
       </div>
     </div>
   </div>
