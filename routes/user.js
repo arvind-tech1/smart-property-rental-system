@@ -22,21 +22,7 @@ router
   .get(userController.renderSignupForm)
   .post(
     authLimiter,
-    (req, res, next) => {
-      if (req.body && req.body.returnTo) {
-        req.session.tempReturnTo = req.body.returnTo;
-        delete req.body.returnTo;
-      }
-      next();
-    },
     validateSignup,
-    (req, res, next) => {
-      if (req.session.tempReturnTo) {
-        req.body.returnTo = req.session.tempReturnTo;
-        delete req.session.tempReturnTo;
-      }
-      next();
-    },
     wrapAsync(userController.registerUser)
   );
 

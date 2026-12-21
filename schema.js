@@ -64,7 +64,8 @@ module.exports.signupSchema = Joi.object({
     phone: Joi.string().trim().min(7).max(20).required(),
     password: Joi.string().min(6).max(128).required(),
     city: Joi.string().trim().min(2).max(60).required(),
-    collegeName: Joi.string().trim().max(120).allow('', null).optional()
+    collegeName: Joi.string().trim().max(120).allow('', null).optional(),
+    returnTo: Joi.string().trim().max(300).allow('', null).optional()
 });
 
 module.exports.studentProfileSchema = Joi.object({
