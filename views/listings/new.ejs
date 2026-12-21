@@ -61,14 +61,15 @@
         </div>
 
         <div class="mb-3">
-          <label for="imageInput" class="form-label fw-semibold">Upload Listing Image</label>
-          <input id="imageInput" name="listing[image]" type="file" class="form-control" accept="image/*">
+          <label for="imageInput" class="form-label fw-semibold">Upload Property Photos <span class="text-muted fw-normal">(Max 4 photos)</span></label>
+          <input id="imageInput" name="listing[images]" type="file" class="form-control" accept="image/*" multiple data-max-files="4">
+          <small id="imageLimitMsg" class="text-muted d-block mt-1">Select up to 4 clear photos (JPG, PNG, WEBP).</small>
         </div>
 
         <div class="mb-3" id="imagePreview" style="display: none;">
-          <label class="form-label">Image Preview</label>
-          <p id="fileName" class="text-muted"></p>
-          <img id="previewImg" src="" alt="Image Preview" class="img-fluid rounded" style="max-width: 220px; max-height: 150px;">
+          <label class="form-label small fw-semibold">Selected Photos Preview</label>
+          <p id="fileName" class="text-muted small mb-2"></p>
+          <div id="previewGrid" class="d-flex flex-wrap gap-2"></div>
         </div>
 
         <div class="row">

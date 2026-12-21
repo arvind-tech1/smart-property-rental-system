@@ -18,23 +18,55 @@
   })
 })()
 
-// Image preview functionality (only present on forms with #imageInput)
+// Multi-image preview with strict max-4 limit
 const imageInput = document.getElementById('imageInput');
 if (imageInput) {
-  imageInput.addEventListener('change', function(event) {
-    const file = event.target.files[0];
+  imageInput.addEventListener('change', function (event) {
+    const maxFiles = Number(imageInput.getAttribute('data-max-files')) || 4;
+    let files = Array.from(event.target.files || []);
     const previewContainer = document.getElementById('imagePreview');
     const fileNameEl = document.getElementById('fileName');
-    const previewImg = document.getElementById('previewImg');
+    const previewGrid = document.getElementById('previewGrid');
+    const limitMsg = document.getElementById('imageLimitMsg');
 
-    if (file && previewContainer && fileNameEl && previewImg) {
-      fileNameEl.textContent = file.name;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        previewImg.src = e.target.result;
-        previewContainer.style.display = 'block';
-      };
-      reader.readAsDataURL(file);
+    if (files.length > maxFiles) {
+      if (typeof DataTransfer !== 'undefined') {
+        const dt = new DataTransfer();
+        files.slice(0, maxFiles).forEach((f) => dt.items.add(f));
+        imageInput.files = dt.files;
+        files = Array.from(imageInput.files);
+      } else {
+        files = files.slice(0, maxFiles);
+      }
+      if (limitMsg) {
+        limitMsg.textContent = `Maximum ${maxFiles} photos allowed per listing — kept the first ${maxFiles}.`;
+        limitMsg.className = 'text-danger small d-block mt-1 fw-semibold';
+      }
+    } else if (limitMsg && files.length > 0) {
+      limitMsg.textContent = `${files.length} of ${maxFiles} photo(s) selected.`;
+      limitMsg.className = 'text-success small d-block mt-1';
+    }
+
+    if (files.length > 0 && previewContainer) {
+      if (fileNameEl) fileNameEl.textContent = files.map((f) => f.name).join(', ');
+      if (previewGrid) {
+        previewGrid.innerHTML = '';
+        files.forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.alt = file.name;
+            img.className = 'rounded border';
+            img.style.width = '92px';
+            img.style.height = '72px';
+            img.style.objectFit = 'cover';
+            previewGrid.appendChild(img);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      previewContainer.style.display = 'block';
     } else if (previewContainer) {
       previewContainer.style.display = 'none';
     }

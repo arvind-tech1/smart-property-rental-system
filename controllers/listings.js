@@ -440,7 +440,7 @@ function extractUploadedImages(req) {
 
 module.exports.createListing = async (req, res) => {
   const listingData = normalizeListingFields({ ...req.body.listing });
-  const uploaded = extractUploadedImages(req);
+  const uploaded = extractUploadedImages(req).slice(0, 4);
 
   if (uploaded.length > 0) {
     listingData.image = uploaded[0];
@@ -455,7 +455,7 @@ module.exports.createListing = async (req, res) => {
   newListing.approvalStatus = "Approved";
   await newListing.save();
 
-  req.flash("success", "Successfully published your property!");
+  req.flash("success", `Successfully published your property with ${uploaded.length || 1} photo(s)!`);
   res.redirect("/owner/dashboard#properties");
 };
 
@@ -599,13 +599,41 @@ module.exports.updateListing = async (req, res) => {
   }
 
   const uploaded = extractUploadedImages(req);
-  if (uploaded.length > 0) {
-    listing.image = uploaded[0];
-    listing.images = uploaded;
-    await listing.save();
+  const rawDelete = req.body.deleteImages;
+  const deleteSet = new Set(
+    Array.isArray(rawDelete) ? rawDelete : rawDelete ? [rawDelete] : []
+  );
+
+  // Build existing gallery safely
+  let currentGallery = Array.isArray(listing.images) && listing.images.length > 0
+    ? listing.images.map((img) => ({ url: img.url, filename: img.filename }))
+    : listing.image && listing.image.url
+    ? [{ url: listing.image.url, filename: listing.image.filename }]
+    : [];
+
+  if (deleteSet.size > 0) {
+    currentGallery = currentGallery.filter(
+      (img) => !deleteSet.has(img.url) && !deleteSet.has(img.filename)
+    );
   }
 
-  req.flash("success", "Successfully updated the property!");
+  let combined = [...currentGallery, ...uploaded];
+  let cappedNotice = "";
+  if (combined.length > 4) {
+    combined = combined.slice(0, 4);
+    cappedNotice = " (Maximum 4 photos allowed per listing — extra photos were skipped.)";
+  }
+
+  if (combined.length > 0) {
+    listing.image = combined[0];
+    listing.images = combined;
+  } else {
+    listing.image = DEFAULT_IMAGE;
+    listing.images = [DEFAULT_IMAGE];
+  }
+  await listing.save();
+
+  req.flash("success", `Successfully updated the property!${cappedNotice}`);
   res.redirect(`/properties/${id}`);
 };
 

@@ -64,20 +64,36 @@
           <div class="invalid-feedback">Please enter a valid description</div>
         </div>
 
+        <%
+          const existingGallery = (Array.isArray(listing.images) && listing.images.length > 0)
+            ? listing.images.filter(i => i && i.url)
+            : (currentImgUrl ? [{ url: currentImgUrl, filename: (listing.image && listing.image.filename) || currentImgUrl }] : []);
+        %>
         <div class="mb-3">
-          <label class="form-label d-block fw-semibold">Current Image</label>
-          <img src="<%= currentImgUrl %>" alt="Current Listing Image" class="img-fluid rounded" style="max-width: 300px; max-height: 200px;">
+          <label class="form-label d-block fw-semibold">Current Photos (<%= existingGallery.length %>/4)</label>
+          <div class="d-flex flex-wrap gap-3">
+            <% existingGallery.forEach((imgObj, idx) => { %>
+              <div class="border rounded-3 p-2 bg-light text-center" style="width: 145px;">
+                <img src="<%= imgObj.url %>" alt="Listing photo <%= idx + 1 %>" class="img-fluid rounded mb-2" style="width: 125px; height: 85px; object-fit: cover;">
+                <div class="form-check form-check-inline mb-0">
+                  <input class="form-check-input" type="checkbox" name="deleteImages[]" value="<%= imgObj.url %>" id="del_img_<%= idx %>">
+                  <label class="form-check-label small text-danger" for="del_img_<%= idx %>">Remove</label>
+                </div>
+              </div>
+            <% }) %>
+          </div>
         </div>
 
         <div class="mb-3">
-          <label for="imageInput" class="form-label fw-semibold">Upload New Image</label>
-          <input name="listing[image]" type="file" class="form-control" id="imageInput" accept="image/*" />
+          <label for="imageInput" class="form-label fw-semibold">Add More Photos <span class="text-muted fw-normal">(Max 4 photos total per listing)</span></label>
+          <input name="listing[images]" type="file" class="form-control" id="imageInput" accept="image/*" multiple data-max-files="4" />
+          <small id="imageLimitMsg" class="text-muted d-block mt-1">You can have up to 4 photos total. Remove old photos above if adding new ones.</small>
         </div>
 
         <div class="mb-3" id="imagePreview" style="display: none;">
-          <label class="form-label">New Image Preview</label>
-          <p id="fileName" class="text-muted"></p>
-          <img id="previewImg" src="" alt="New Image Preview" class="img-fluid rounded" style="max-width: 200px; max-height: 150px;">
+          <label class="form-label small fw-semibold">New Photos Preview</label>
+          <p id="fileName" class="text-muted small mb-2"></p>
+          <div id="previewGrid" class="d-flex flex-wrap gap-2"></div>
         </div>
 
         <div class="row">

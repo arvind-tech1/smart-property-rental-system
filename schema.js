@@ -37,6 +37,10 @@ module.exports.listingSchema = Joi.object({
         contactPhone: Joi.string().trim().max(25).allow('', null).optional(),
         contactEmail: Joi.string().trim().email({ tlds: { allow: false } }).allow('', null).optional()
     }).required(),
+    deleteImages: Joi.alternatives().try(
+        Joi.array().items(Joi.string()),
+        Joi.string().allow('', null)
+    ).optional(),
 });
 
 module.exports.reviewSchema = Joi.object({

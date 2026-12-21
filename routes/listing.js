@@ -9,14 +9,18 @@ const { storage } = require("../cloudConfig.js");
 const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
 const uploadFields = upload.fields([
   { name: "listing[image]", maxCount: 1 },
-  { name: "listing[images]", maxCount: 5 },
+  { name: "listing[images]", maxCount: 4 },
 ]);
 
 function handleUpload(req, res, next) {
   uploadFields(req, res, (err) => {
     if (err) {
       console.error("Image upload error:", err.message || err);
-      req.flash("error", err.message || "Image upload failed. Please try JPG, PNG, or WEBP images under 10MB.");
+      const friendlyMsg =
+        err.code === "LIMIT_UNEXPECTED_FILE"
+          ? "Maximum 4 photos allowed per listing."
+          : err.message || "Image upload failed. Please try up to 4 JPG, PNG, or WEBP images under 10MB.";
+      req.flash("error", friendlyMsg);
       const fallbackUrl = req.params.id ? `/properties/${req.params.id}/edit` : "/owner/dashboard#add-property";
       return res.redirect(fallbackUrl);
     }
