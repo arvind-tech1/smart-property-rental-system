@@ -14,7 +14,11 @@ module.exports.adminDashboard = async (req, res) => {
       .sort({ _id: -1 })
       .lean(),
     Booking.find({})
-      .select("status createdAt")
+      .populate("listing", "title location")
+      .populate("requester", "username fullName phone")
+      .populate("owner", "username fullName")
+      .sort({ createdAt: -1 })
+      .limit(50)
       .lean(),
   ]);
 
@@ -40,6 +44,7 @@ module.exports.adminDashboard = async (req, res) => {
     owners,
     properties,
     reportedProperties,
+    bookings,
     pageTitle: "Admin Dashboard - SmartRent",
   });
 };
