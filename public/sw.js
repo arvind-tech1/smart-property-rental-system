@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartrent-static-v1";
+const CACHE_NAME = "smartrent-static-v2";
 const STATIC_ASSETS = ["/css/style.css", "/js/script.js", "/icons/icon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -17,13 +17,20 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Network-first so returning users always get fresh CSS/JS when online, with offline cache fallback
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   if (STATIC_ASSETS.includes(url.pathname)) {
     event.respondWith(
-      caches.match(event.request).then((cached) => cached || fetch(event.request))
+      fetch(event.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match(event.request))
     );
   }
 });
