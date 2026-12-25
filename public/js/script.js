@@ -11,6 +11,18 @@
       if (!form.checkValidity()) {
         event.preventDefault()
         event.stopPropagation()
+      } else if (form.classList.contains('auth-submit-form')) {
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          if (submitBtn.dataset.submitted === 'true') {
+            event.preventDefault();
+            return;
+          }
+          submitBtn.dataset.submitted = 'true';
+          const loadingText = submitBtn.getAttribute('data-loading-text') || 'Please wait...';
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>${loadingText}`;
+        }
       }
 
       form.classList.add('was-validated')

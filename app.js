@@ -93,14 +93,24 @@ app.use(passport.session());
 passport.use(
   new LocalStrategy(async (username, password, done) => {
     try {
-      const cleanUsername = username ? String(username).trim() : "";
-      const user = await User.findOne({ username: cleanUsername });
+      const cleanInput = username ? String(username).trim() : "";
+      if (!cleanInput || !password) {
+        return done(null, false, { message: "Please enter your username/email and password." });
+      }
+      const lowerInput = cleanInput.toLowerCase();
+      let user = await User.findOne({
+        $or: [{ username: cleanInput }, { email: lowerInput }],
+      });
       if (!user) {
-        return done(null, false, { message: "Invalid username or password." });
+        const escaped = cleanInput.replace(/[-\\/\\^$*+?.()|[\]{}]/g, "\\$&");
+        user = await User.findOne({ username: new RegExp(`^${escaped}$`, "i") });
+      }
+      if (!user) {
+        return done(null, false, { message: "Invalid username/email or password." });
       }
       const isValid = await user.verifyPassword(password);
       if (!isValid) {
-        return done(null, false, { message: "Invalid username or password." });
+        return done(null, false, { message: "Invalid username/email or password." });
       }
       return done(null, user);
     } catch (err) {
@@ -109,7 +119,17 @@ passport.use(
   })
 );
 passport.serializeUser(User.serializeUser());
-passport.deserializeUser(User.deserializeUser());
+passport.deserializeUser(async (key, done) => {
+  try {
+    const query = mongoose.isValidObjectId(key) ? { _id: key } : { username: key };
+    const user = await User.findOne(query)
+      .select("fullName username email phone role city collegeName isVerified isReported isSuspended")
+      .lean();
+    done(null, user || false);
+  } catch (err) {
+    done(err);
+  }
+});
 
 app.use((req, res, next) => {
   res.locals.success = req.flash("success");

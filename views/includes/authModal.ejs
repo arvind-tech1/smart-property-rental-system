@@ -13,17 +13,17 @@
           Please log in or create a free Student account to book stays, schedule visits, contact owners, or save favourites. You'll be redirected right back here.
         </p>
 
-        <form action="/login" method="POST" class="needs-validation mb-3" novalidate>
+        <form action="/login" method="POST" class="needs-validation auth-submit-form mb-3" novalidate>
           <input type="hidden" name="returnTo" id="modalReturnTo" value="">
           <div class="mb-2">
-            <label class="form-label small fw-semibold mb-1">Username</label>
-            <input type="text" name="username" class="form-control" placeholder="Enter your username" required>
+            <label class="form-label small fw-semibold mb-1">Username or Email</label>
+            <input type="text" name="username" class="form-control" placeholder="Username or email address" required>
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold mb-1">Password</label>
             <input type="password" name="password" class="form-control" placeholder="Enter password" required>
           </div>
-          <button type="submit" class="btn btn-dark add-btn w-100 fw-semibold">Log In &amp; Continue</button>
+          <button type="submit" class="btn btn-dark add-btn w-100 fw-semibold" data-loading-text="Signing in...">Log In &amp; Continue</button>
         </form>
 
         <div class="text-center border-top pt-3">

@@ -31,11 +31,11 @@ router
   .get(userController.renderLoginForm)
   .post(
     authLimiter,
-    saveRedirectTo,
     passport.authenticate("local", {
       failureFlash: true,
       failureRedirect: "/login",
     }),
+    saveRedirectTo,
     userController.loginUser
   );
 

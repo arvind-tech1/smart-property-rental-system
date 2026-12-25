@@ -51,7 +51,7 @@
         <p class="text-muted small mb-0">Fields adjust automatically based on your chosen role.</p>
       </div>
 
-      <form action="/signup" method="POST" class="needs-validation" id="signupForm" novalidate>
+      <form action="/signup" method="POST" class="needs-validation auth-submit-form" id="signupForm" novalidate>
         <input type="hidden" name="returnTo" value="<%= typeof returnTo !== 'undefined' ? returnTo : '' %>">
         <!-- Role Selector -->
         <div class="mb-3">
@@ -157,7 +157,7 @@
           </div>
         </div>
 
-        <button type="submit" id="signupSubmitBtn" class="btn btn-dark add-btn w-100 py-2 fw-semibold rounded-3">
+        <button type="submit" id="signupSubmitBtn" class="btn btn-dark add-btn w-100 py-2 fw-semibold rounded-3" data-loading-text="Creating account...">
           Create Student Account <i class="fa-solid fa-check ms-1"></i>
         </button>
       </form>

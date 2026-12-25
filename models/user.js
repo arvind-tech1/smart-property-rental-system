@@ -3,7 +3,7 @@ const Schema = mongoose.Schema;
 const bcrypt = require("bcrypt");
 const passportLocalMongoose = require("passport-local-mongoose").default;
 
-const BCRYPT_ROUNDS = 12;
+const BCRYPT_ROUNDS = 10;
 
 const UserSchema = new Schema({
   fullName: {
@@ -68,7 +68,21 @@ UserSchema.methods.setPasswordBcrypt = async function (plainPassword) {
 
 UserSchema.methods.verifyPassword = async function (plainPassword) {
   if (this.passwordHash) {
-    return bcrypt.compare(plainPassword, this.passwordHash);
+    const ok = await bcrypt.compare(plainPassword, this.passwordHash);
+    if (ok && /^\$2[aby]\$1[2-9]\$/.test(this.passwordHash)) {
+      // Transparently re-hash higher-cost hashes down to BCRYPT_ROUNDS=10 in the background for fast logins on low-CPU hosts
+      const userId = this._id;
+      const UserModel = this.constructor;
+      setImmediate(async () => {
+        try {
+          const fasterHash = await bcrypt.hash(plainPassword, BCRYPT_ROUNDS);
+          await UserModel.updateOne({ _id: userId }, { $set: { passwordHash: fasterHash } });
+        } catch {
+          // Non-critical optimization
+        }
+      });
+    }
+    return ok;
   }
 
   // Backward compatibility for existing accounts created before bcrypt migration
